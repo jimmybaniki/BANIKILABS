@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title id="pageTitleTag">Invoice Editor - VITU PLUS (Mobile &amp; Desktop)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
+    <!-- html2canvas & pdf-lib for client-side PDF generation and merging -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* Dynamic scaling container for mobile/tablet */
+        #sheetScaleWrapper {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+            transition: height 0.2s ease;
+        }
+
+        /* Standard A4 Sheet (preserves exact proportions for print and PDF) */
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            position: relative;
+            box-sizing: border-box;
+            transform-origin: top center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            flex-shrink: 0;
+            zoom: var(--invoice-text-scale, 1);
+        }
+
+        /* Editable elements on hover and focus */
+        [contenteditable="true"] {
+            outline: none;
+            border-radius: 4px;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
+            padding: 2px 4px;
+            margin: -2px -4px;
+        }
+        [contenteditable="true"]:hover {
+            background-color: rgba(59, 130, 246, 0.08);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.3);
+        }
+        [contenteditable="true"]:focus {
+            background-color: rgba(59, 130, 246, 0.12);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+        }
+
+        /* Resizable Logo Frame */
+        .logo-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            border: 1.5px dashed transparent;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+            max-width: 100%;
+        }
+        .logo-container:hover, .logo-container.active {
+            border-color: #3b82f6;
+        }
+        .resize-handle {
+            position: absolute;
+            right: 4px;
+            bottom: 4px;
+            width: 20px;
+            height: 20px;
+            background: #2563eb;
+            border: 2.5px solid white;
+            border-radius: 50%;
+            cursor: nwse-resize;
+            opacity: 0.85;
+            transition: opacity 0.2s, transform 0.15s;
+            z-index: 20;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            touch-action: none;
+        }
+        @media (min-width: 1024px) {
+            .resize-handle {
+                width: 14px;
+                height: 14px;
+                opacity: 0;
+            }
+            .logo-container:hover .resize-handle, .logo-container.active .resize-handle {
+                opacity: 1;
+            }
+        }
+
+        /* Floating Text Selection Color Toolbar */
+        #selectionColorToolbar {
+            position: fixed;
+            z-index: 60;
+            transform: translateX(-50%);
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        /* Hide controls during PDF capture */
+        .capturing .no-capture {
+            display: none !important;
+        }
+        .capturing [contenteditable="true"] {
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+        .capturing .logo-container {
+            border-color: transparent !important;
+        }
+        .capturing .a4-sheet {
+            transform: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+        }
+
+        /* Optional Mobile Compact Mode */
+        .mobile-compact-mode .a4-sheet {
+            width: 100% !important;
+            min-height: auto !important;
+            transform: none !important;
+            padding: 1.25rem !important;
+            border-radius: 1rem;
+        }
+        .mobile-compact-mode #sheetScaleWrapper {
+            height: auto !important;
+        }
+
+        @media print {
+            body {
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #sheetScaleWrapper {
+                height: auto !important;
+                overflow: visible !important;
+                display: block !important;
+            }
+            .a4-sheet {
+                transform: none !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 15mm !important;
+            }
+            .logo-container {
+                border-color: transparent !important;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col lg:flex-row min-h-screen pb-24 lg:pb-0">
+
+    <!-- FLOATING TOOLBAR FOR SELECTED TEXT COLOR -->
+    <div id="selectionColorToolbar" class="no-print hidden bg-slate-900 text-white px-3 py-2 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
+        <span class="text-[11px] font-semibold text-slate-300 pr-1 flex items-center gap-1">
+            <i data-lucide="highlighter" class="w-3.5 h-3.5 text-blue-400"></i>
+            <span data-i18n="selectionColorLabel">Color:</span>
+        </span>
+        <button type="button" onmousedown="applySelectedTextColor(event, '#0f172a')" class="w-5 h-5 rounded-full bg-slate-900 border border-white/60 hover:scale-110 transition" title="Dark Slate"></button>
+        <button type="button" onmousedown="applySelectedTextColor(event, '#1e3a8a')" class="w-5 h-5 rounded-full bg-blue-900 border border-white/60 hover:scale-110 transition" title="VITU Navy Blue"></button>
+        <button type="button" onmousedown="applySelectedTextColor(event, '#2563eb')" class="w-5 h-5 rounded-full bg-blue-600 border border-white/60 hover:scale-110 transition" title="Royal Blue"></button>
+        <button type="button" onmousedown="applySelectedTextColor(event, '#f59e0b')" class="w-5 h-5 rounded-full bg-amber-500 border border-white/60 hover:scale-110 transition" title="VITU Orange"></button>
+        <button type="button" onmousedown="applySelectedTextColor(event, '#059669')" class="w-5 h-5 rounded-full bg-emerald-600 border border-white/60 hover:scale-110 transition" title="Emerald Green"></button>
+        <button type="button" onmousedown="applySelectedTextColor(event, '#dc2626')" class="w-5 h-5 rounded-full bg-red-600 border border-white/60 hover:scale-110 transition" title="Crimson Red"></button>
+        <div class="h-4 w-px bg-slate-700 mx-0.5"></div>
+        <label class="relative flex items-center justify-center w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 cursor-pointer" title="Custom text color">
+            <i data-lucide="pipette" class="w-3.5 h-3.5 text-blue-300"></i>
+            <input type="color" id="selectionCustomColorInput" value="#2563eb" oninput="applyCustomSelectionColor(this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+        </label>
+    </div>
+
+    <!-- MOBILE TOP HEADER -->
+    <header class="no-print lg:hidden sticky top-0 z-40 bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md">
+        <div class="flex items-center gap-2.5">
+            <div class="bg-blue-600 p-1.5 rounded-lg">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-tight leading-tight">VITU PLUS Studio</h1>
+                <p class="text-[11px] text-slate-400">Facture Mobile &amp; A4</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- Language Toggle EN / FR -->
+            <button type="button" onclick="toggleLanguage()" class="lang-toggle-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-300 border border-slate-700 flex items-center gap-1 transition" title="Switch language / Changer de langue">
+                <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                <span class="lang-btn-label">FR</span>
+            </button>
+            <!-- Display Mode Toggle -->
+            <button type="button" onclick="toggleMobileDisplayMode()" id="mobileViewModeBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-blue-300 border border-slate-700 flex items-center gap-1.5 transition" title="Toggle display mode">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                <span id="mobileViewModeText">Fluid View</span>
+            </button>
+            <!-- Open Settings Drawer -->
+            <button type="button" onclick="toggleMobileDrawer(true)" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span data-i18n="settingsBtn">Settings</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- DARK OVERLAY FOR MOBILE DRAWER -->
+    <div id="mobileDrawerBackdrop" onclick="toggleMobileDrawer(false)" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+
+    <!-- SIDEBAR CONTROL PANEL -->
+    <aside id="settingsSidebar" class="no-print fixed inset-y-0 left-0 w-[88vw] max-w-sm lg:w-96 lg:max-w-none bg-white border-r border-slate-200 flex flex-col shrink-0 z-50 lg:z-30 shadow-2xl lg:shadow-sm transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:h-screen lg:sticky lg:top-0">
+        <!-- Panel Header -->
+        <div class="p-4 sm:p-5 border-b border-slate-100 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-blue-600 p-2 rounded-lg">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-tight">VITU PLUS Studio</h1>
+                    <p class="text-xs text-slate-400" data-i18n="sidebarSubtitle">Invoice Editor &amp; PDF Merger</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleLanguage()" class="lang-toggle-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-300 border border-slate-700 flex items-center gap-1 transition" title="Switch language / Changer de langue">
+                    <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                    <span class="lang-btn-label">FR</span>
+                </button>
+                <button type="button" onclick="toggleMobileDrawer(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close settings">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrollable Settings Content -->
+        <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-6">
+
+            <!-- SECTION 1: LOGO & HEADER FRAME -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="image" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span data-i18n="logoSectionTitle">Logo &amp; Header Frame</span>
+                    </h2>
+                    <button type="button" onclick="resetLogo()" class="text-xs text-slate-400 hover:text-red-500 py-1 px-2 transition" data-i18n="resetBtn">Reset</button>
+                </div>
+
+                <!-- Logo Upload Dropzone -->
+                <label class="flex flex-col items-center justify-center w-full p-3.5 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:border-blue-500 hover:bg-blue-50/50 transition group">
+                    <div class="flex items-center gap-2 text-slate-600 group-hover:text-blue-600">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                        <span class="text-sm font-medium" data-i18n="uploadLogoLabel">Upload logo (PNG, JPG, SVG)</span>
+                    </div>
+                    <input type="file" id="logoUpload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                </label>
+
+                <!-- Logo Frame Dimension Controls -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-3">
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                            <span data-i18n="logoWidthLabel">Logo frame width</span>
+                            <span id="logoWidthVal" class="font-mono text-blue-600">360 px</span>
+                        </div>
+                        <input type="range" id="logoWidthSlider" min="80" max="650" value="360" class="w-full h-2 accent-blue-600 cursor-pointer" oninput="updateLogoDimensions()">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                            <span data-i18n="logoHeightLabel">Logo frame height</span>
+                            <span id="logoHeightVal" class="font-mono text-blue-600">95 px</span>
+                        </div>
+                        <input type="range" id="logoHeightSlider" min="40" max="240" value="95" class="w-full h-2 accent-blue-600 cursor-pointer" oninput="updateLogoDimensions()">
+                    </div>
+                    <div class="flex items-center justify-between pt-1 gap-2">
+                        <span class="text-xs text-slate-600" data-i18n="fitLabel">Fit:</span>
+                        <select id="logoFitSelect" onchange="updateLogoFit()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-blue-500">
+                            <option value="contain" data-i18n="fitContain">Proportions (Contain)</option>
+                            <option value="cover" data-i18n="fitCover">Fill Frame (Cover)</option>
+                            <option value="fill" data-i18n="fitStretch">Stretch (Fill)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs text-slate-600" data-i18n="alignLabel">Alignment:</span>
+                        <div class="flex bg-white rounded-lg border border-slate-200 p-0.5">
+                            <button type="button" onclick="setLogoAlign('flex-start')" class="px-2.5 py-1 text-xs rounded hover:bg-slate-100" data-i18n="alignLeft">Left</button>
+                            <button type="button" onclick="setLogoAlign('center')" class="px-2.5 py-1 text-xs rounded hover:bg-slate-100" data-i18n="alignCenter">Center</button>
+                            <button type="button" onclick="setLogoAlign('space-between')" class="px-2.5 py-1 text-xs rounded hover:bg-slate-100" data-i18n="alignSpread">Spread</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: COLORS & TEXT SIZE -->
+            <div class="space-y-3 border-t border-slate-100 pt-5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="palette" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span data-i18n="colorsSectionTitle">Text Colors, Size &amp; Theme</span>
+                </h2>
+
+                <!-- Text Size Controller -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="type" class="w-3.5 h-3.5 text-blue-600"></i>
+                            <span data-i18n="textSizeLabel">Text Size</span>
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="changeTextSize(-5)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-xs flex items-center justify-center shadow-sm transition" title="Decrease text size">A-</button>
+                            <span id="textSizeVal" class="text-xs font-mono font-semibold text-blue-600 w-11 text-center">100%</span>
+                            <button type="button" onclick="changeTextSize(5)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-xs flex items-center justify-center shadow-sm transition" title="Increase text size">A+</button>
+                            <button type="button" onclick="resetTextSize()" class="px-2 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] text-slate-500 transition" title="Reset text size">100%</button>
+                        </div>
+                    </div>
+                    <input type="range" id="textSizeSlider" min="80" max="130" step="5" value="100" oninput="setTextSize(this.value)" class="w-full h-1.5 accent-blue-600 cursor-pointer">
+                    <p class="text-[11px] text-slate-400 leading-tight" data-i18n="selectionTip">
+                        Tip: Select any text on the invoice to change its individual color.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1.5" data-i18n="primaryColorLabel">Primary</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="primaryColorPicker" value="#1e3a8a" oninput="updateColors()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent">
+                            <span id="primaryColorHex" class="text-xs font-mono text-slate-600">#1E3A8A</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1.5" data-i18n="accentColorLabel">Accent</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="accentColorPicker" value="#d97706" oninput="updateColors()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent">
+                            <span id="accentColorHex" class="text-xs font-mono text-slate-600">#D97706</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 col-span-2 flex items-center justify-between">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700" data-i18n="bodyTextColorLabel">Body text</label>
+                            <span class="text-[11px] text-slate-400" data-i18n="bodyTextDesc">Paragraphs, descriptions</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="bodyTextColorPicker" value="#334155" oninput="updateColors()" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent">
+                            <span id="bodyTextColorHex" class="text-xs font-mono text-slate-600">#334155</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Theme Swatches -->
+                <div class="flex items-center gap-2.5 pt-1">
+                    <span class="text-xs text-slate-500" data-i18n="themesLabel">Themes:</span>
+                    <button type="button" onclick="applyTheme('#1e3a8a', '#d97706', '#334155')" class="w-7 h-7 rounded-full bg-blue-900 border-2 border-white shadow ring-1 ring-slate-300" title="VITU PLUS Brand"></button>
+                    <button type="button" onclick="applyTheme('#0f172a', '#1d4ed8', '#334155')" class="w-7 h-7 rounded-full bg-blue-700 border-2 border-white shadow ring-1 ring-slate-300" title="Corporate Blue"></button>
+                    <button type="button" onclick="applyTheme('#064e3b', '#059669', '#1e293b')" class="w-7 h-7 rounded-full bg-emerald-600 border-2 border-white shadow ring-1 ring-slate-300" title="Emerald Green"></button>
+                    <button type="button" onclick="applyTheme('#7c2d12', '#ea580c', '#292524')" class="w-7 h-7 rounded-full bg-orange-600 border-2 border-white shadow ring-1 ring-slate-300" title="Dynamic Orange"></button>
+                    <button type="button" onclick="applyTheme('#18181b', '#18181b', '#3f3f46')" class="w-7 h-7 rounded-full bg-zinc-900 border-2 border-white shadow ring-1 ring-slate-300" title="Minimalist Black"></button>
+                </div>
+            </div>
+
+            <!-- SECTION 3: VAT / CURRENCY OPTIONS -->
+            <div class="space-y-3 border-t border-slate-100 pt-5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span data-i18n="vatSectionTitle">Invoice &amp; VAT Settings</span>
+                </h2>
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="vatToggle" class="text-xs font-medium text-slate-700 cursor-pointer" data-i18n="applyVatLabel">Apply VAT (18%)</label>
+                        <input type="checkbox" id="vatToggle" onchange="recalculateTotals()" class="w-5 h-5 accent-blue-600 rounded cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="currencyInput" class="text-xs font-medium text-slate-700" data-i18n="currencyLabel">Currency</label>
+                        <input type="text" id="currencyInput" value="TZS" oninput="recalculateTotals()" class="w-24 text-right text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: MERGE PDF OR IMAGES -->
+            <div class="space-y-3 border-t border-slate-100 pt-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="files" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span data-i18n="mergeSectionTitle">Merge PDF / Images</span>
+                    </h2>
+                    <span id="attachmentCount" class="text-[11px] font-semibold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">0 file</span>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed" data-i18n="mergeDesc">
+                    Add documents (<em>Verification Report</em>, TRA receipts, photos) to merge automatically after the invoice.
+                </p>
+
+                <label class="flex items-center justify-center gap-2 w-full py-3 px-3 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl cursor-pointer transition text-xs font-semibold border border-slate-300/70">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i>
+                    <span data-i18n="addMergeFilesBtn">Add PDF or Images (JPG, PNG)</span>
+                    <input type="file" id="mergeFilesInput" accept="application/pdf,image/png,image/jpeg,image/jpg" multiple class="hidden" onchange="handleMergeFiles(event)">
+                </label>
+
+                <ul id="mergeFilesList" class="space-y-2 max-h-44 overflow-y-auto">
+                    <!-- Dynamic items -->
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- BOTTOM ACTION BUTTONS -->
+        <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2.5">
+            <button type="button" onclick="generateAndDownloadMergedPDF()" class="export-pdf-trigger w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition text-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span data-i18n="downloadPdfBtn">Download Final PDF</span>
+            </button>
+            <button type="button" onclick="printDirect()" class="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-700 font-medium rounded-xl border border-slate-300 flex items-center justify-center gap-2 transition text-xs">
+                <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
+                <span data-i18n="printDirectBtn">Print directly</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN INVOICE PREVIEW & EDITING CANVAS -->
+    <main id="mainCanvasArea" class="flex-1 p-3 sm:p-6 lg:p-10 flex flex-col items-center w-full">
+
+        <!-- Top Quick Action Bar -->
+        <div class="no-print w-full max-w-[210mm] mb-3 sm:mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-white/90 backdrop-blur px-3.5 py-2.5 rounded-xl border border-slate-200/80 shadow-sm">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <span><strong data-i18n="directEditStrong">Direct Edit:</strong> <span data-i18n="directEditHint">Tap any text or amount to edit it. Select text to color it.</span></span>
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+                <button type="button" onclick="addInvoiceRow()" class="text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> <span data-i18n="addRowBtn">Row</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- AUTO-SCALING WRAPPER FOR MOBILE -->
+        <div id="sheetScaleWrapper" style="height: auto;">
+            <!-- A4 INVOICE SHEET -->
+            <div id="invoiceSheet" class="a4-sheet p-6 sm:p-12 flex flex-col justify-between text-slate-700" style="transform: none;">
+                
+                <div>
+                    <!-- HEADER: DEFAULT VITU PLUS LOGO + COMPANY DETAILS -->
+                    <div id="headerWrapper" class="flex flex-col sm:flex-row flex-wrap items-start justify-between gap-4 sm:gap-6 pb-6 border-b-2" style="border-color: #1e3a8a;">
+                        
+                        <!-- Logo & Sub-caption Block -->
+                        <div class="flex flex-col gap-2 max-w-full">
+                            <!-- Resizable Logo Container with Default VITU PLUS Shopping Bag & Banner Graphic -->
+                            <div id="logoContainer" class="logo-container bg-white" style="width: 360px; height: 95px;">
+                                <svg id="defaultLogoSvg" viewBox="0 0 880 185" class="w-full h-full object-contain" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="vituBlueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                            <stop offset="0%" stop-color="#0b5ed7"/>
+                                            <stop offset="100%" stop-color="#082f6e"/>
+                                        </linearGradient>
+                                        <linearGradient id="vituOrangeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                            <stop offset="0%" stop-color="#ffb703"/>
+                                            <stop offset="100%" stop-color="#e87a00"/>
+                                        </linearGradient>
+                                        <filter id="logoDropShadow" x="-10%" y="-10%" width="125%" height="125%">
+                                            <feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.22"/>
+                                        </filter>
+                                    </defs>
+
+                                    <g filter="url(#logoDropShadow)">
+                                        <!-- Blue Left Stroke of V -->
+                                        <path d="M 18 14 L 54 14 L 78 88 L 62 118 Z" fill="url(#vituBlueGrad)"/>
+                                        <!-- Orange Right Stroke of V -->
+                                        <path d="M 62 118 L 86 72 L 122 72 L 94 118 Z" fill="url(#vituOrangeGrad)"/>
+                                        <!-- Orange Leaf Accent on i -->
+                                        <path d="M 102 36 Q 118 22 136 26 Q 130 44 106 48 Z" fill="url(#vituOrangeGrad)"/>
+                                        <!-- Blue Letters I T U -->
+                                        <path d="M 104 54 L 130 54 L 124 94 L 98 94 Z" fill="url(#vituBlueGrad)"/>
+                                        <path d="M 138 32 L 204 32 L 200 52 L 179 52 L 172 94 L 146 94 L 153 52 L 134 52 Z" fill="url(#vituBlueGrad)"/>
+                                        <path d="M 208 32 L 234 32 L 228 69 C 226 78 232 82 241 82 C 250 82 256 77 258 68 L 264 32 L 290 32 L 283 72 C 279 92 263 100 238 100 C 213 100 200 90 203 70 Z" fill="url(#vituBlueGrad)"/>
+
+                                        <!-- Shopping Bag -->
+                                        <!-- Bag Handles -->
+                                        <path d="M 312 34 C 312 8 344 8 346 34" fill="none" stroke="url(#vituOrangeGrad)" stroke-width="6.5" stroke-linecap="round"/>
+                                        <path d="M 326 36 C 326 11 356 11 358 36" fill="none" stroke="url(#vituOrangeGrad)" stroke-width="6.5" stroke-linecap="round"/>
+                                        <!-- Bag Body -->
+                                        <path d="M 294 34 L 368 34 L 378 122 L 284 122 Z" rx="6" fill="url(#vituBlueGrad)"/>
+                                        <path d="M 368 34 L 382 40 L 390 116 L 378 122 Z" fill="#06214d"/>
+                                        <!-- White Plus Cross on Bag -->
+                                        <path d="M 327 54 L 341 54 L 341 72 L 359 72 L 359 86 L 341 86 L 341 104 L 327 104 L 327 86 L 309 86 L 309 72 L 327 72 Z" fill="#ffffff"/>
+
+                                        <!-- Horizontal Rules & Orange PLUS -->
+                                        <line x1="48" y1="115" x2="104" y2="115" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/>
+                                        <text x="114" y="128" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="34" fill="url(#vituOrangeGrad)" letter-spacing="1.5">PLUS</text>
+                                        <line x1="226" y1="115" x2="276" y2="115" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/>
+                                    </g>
+
+                                    <!-- Tagline -->
+                                    <text x="58" y="156" font-family="Inter, Arial, sans-serif" font-weight="700" font-style="italic" font-size="16.5" fill="#1e293b">Vitu Bora. Bei Bora. Maisha Bora.</text>
+
+                                    <!-- Large Bold VITU PLUS Wordmark on the Right -->
+                                    <text x="415" y="122" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="88" fill="#1a3478" letter-spacing="-1">VITU PLUS</text>
+                                </svg>
+                                
+                                <img id="logoPreviewImg" src="" alt="Company Logo" class="w-full h-full object-contain hidden" onerror="resetLogo()">
+
+                                <!-- Drag-to-resize handle -->
+                                <div id="resizeHandle" class="resize-handle no-capture" title="Drag to resize logo frame"></div>
+                            </div>
+
+                            <!-- Optional Editable Title under Logo -->
+                            <div id="uploadedCompanyTitleBlock" class="mt-0.5">
+                                <div id="companyNameSub" contenteditable="true" class="font-extrabold text-lg tracking-tight uppercase text-slate-800"></div>
+                            </div>
+                        </div>
+
+                        <!-- INVOICE Title & Company Contact Details -->
+                        <div class="text-left sm:text-right sm:ml-auto w-full sm:w-auto">
+                            <h1 id="invoiceMainTitle" contenteditable="true" class="text-3xl sm:text-4xl font-black tracking-tight uppercase" style="color: #1e3a8a;">INVOICE</h1>
+                            <div class="mt-2 sm:mt-3 space-y-0.5 text-xs">
+                                <p class="font-bold text-sm" id="companyNameRight" contenteditable="true" style="color: #d97706;">VITU PLUS</p>
+                                <p contenteditable="true">Dealer of Home and Office Equipments</p>
+                                <p contenteditable="true">Dar es Salaam, Tanzania</p>
+                                <p contenteditable="true">Email: vituplusofficial@gmail.com</p>
+                                <p contenteditable="true">Mobile: +255 686 797 550</p>
+                                <p class="font-semibold pt-0.5" contenteditable="true">TIN No: 110-978-227</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CLIENT INFO & INVOICE METADATA -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 py-5 sm:py-6">
+                        <!-- Bill To Block -->
+                        <div class="bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
+                            <span id="billToLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Bill To / Client:</span>
+                            <p contenteditable="true" class="font-bold text-base mb-1" style="color: #1e3a8a;">MKURANGA APARTMENT</p>
+                            <div contenteditable="true" class="text-xs leading-relaxed space-y-0.5">
+                                <p>The Church of Jesus Christ of Latter-day Saints</p>
+                                <p>Amverton House, 1st Floor</p>
+                                <p>Dar es Salaam, Tanzania</p>
+                            </div>
+                        </div>
+
+                        <!-- Invoice Number & Date Block -->
+                        <div class="flex flex-col justify-center sm:items-end">
+                            <div class="w-full sm:w-64 bg-slate-50/80 p-4 rounded-xl border border-slate-200/70 space-y-2 text-xs">
+                                <div class="flex justify-between items-center border-b border-slate-200 pb-1.5">
+                                    <span class="font-semibold text-slate-500" data-i18n="invoiceNoLabel">Invoice No :</span>
+                                    <span id="invoiceNumberField" contenteditable="true" class="font-bold text-sm" style="color: #d97706;">VT0024</span>
+                                </div>
+                                <div class="flex justify-between items-center border-b border-slate-200 pb-1.5">
+                                    <span class="font-semibold text-slate-500" data-i18n="dateLabel">Date :</span>
+                                    <span contenteditable="true" class="font-semibold">19/11/2026</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-slate-500" data-i18n="statusLabel">Status :</span>
+                                    <span id="statusValueField" contenteditable="true" class="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Payable upon receipt</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LINE ITEMS TABLE -->
+                    <div class="mt-2 overflow-x-auto">
+                        <table class="w-full border-collapse text-left text-xs">
+                            <thead>
+                                <tr id="tableHeaderRow" class="text-white uppercase tracking-wider text-[11px]" style="background-color: #1e3a8a;">
+                                    <th class="py-3 px-2.5 sm:px-3 rounded-tl-lg w-10 sm:w-12 text-center" data-i18n="colNo">NO</th>
+                                    <th class="py-3 px-2.5 sm:px-3" data-i18n="colDescription">Description</th>
+                                    <th class="py-3 px-2 sm:px-3 w-16 sm:w-20 text-center" data-i18n="colQty">Qty</th>
+                                    <th class="py-3 px-2 sm:px-3 w-24 sm:w-32 text-right" data-i18n="colUnitPrice">Unit Price</th>
+                                    <th class="py-3 px-2.5 sm:px-3 w-28 sm:w-36 text-right rounded-tr-lg" data-i18n="colAmount">Amount</th>
+                                    <th class="py-3 px-1.5 w-8 no-capture"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceItemsBody" class="divide-y divide-slate-200 border-b border-slate-200">
+                                <!-- Default Row 1 -->
+                                <tr class="item-row hover:bg-slate-50/80 transition">
+                                    <td class="py-3 px-2.5 sm:px-3 text-center font-semibold row-index">1</td>
+                                    <td class="py-3 px-2.5 sm:px-3 font-medium" contenteditable="true">Supply of Tronic Extension Cable</td>
+                                    <td class="py-3 px-1.5 sm:px-3 text-center">
+                                        <input type="number" min="0" step="any" value="1" oninput="recalculateTotals()" class="qty-input w-12 sm:w-14 text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded py-1 font-medium focus:outline-none">
+                                    </td>
+                                    <td class="py-3 px-1.5 sm:px-3 text-right">
+                                        <input type="number" min="0" step="any" value="35000" oninput="recalculateTotals()" class="price-input w-20 sm:w-28 text-right bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded py-1 font-medium focus:outline-none">
+                                    </td>
+                                    <td class="py-3 px-2.5 sm:px-3 text-right font-bold row-total">35,000.00</td>
+                                    <td class="py-3 px-1 text-center no-capture">
+                                        <button type="button" onclick="removeInvoiceRow(this)" class="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition" title="Remove row">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- TOTALS & PAYMENT TERMS -->
+                    <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+                        <!-- Mobile Money / Bank Details -->
+                        <div class="bg-slate-50/80 p-4 rounded-xl border border-slate-200/70 text-xs space-y-1.5">
+                            <p class="font-bold uppercase tracking-wider text-[11px] text-slate-400" data-i18n="paymentTermsTitle">Payment Terms:</p>
+                            <div id="paymentTermsBody" contenteditable="true" class="space-y-1 text-slate-600 leading-relaxed">
+                                <p><strong>Account Name:</strong> VITU PLUS</p>
+                                <p><strong>Mobile Money (Airtel / Tigo / M-Pesa):</strong> +255 686 797 550</p>
+                                <p><strong>Reference:</strong> Please include the invoice number</p>
+                            </div>
+                        </div>
+
+                        <!-- Totals Summary Box -->
+                        <div class="w-full sm:w-72 sm:ml-auto bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2 text-xs">
+                            <div class="flex justify-between items-center text-slate-600">
+                                <span data-i18n="subtotalLabel">Subtotal:</span>
+                                <span id="subtotalDisplay" class="font-semibold">35,000.00 TZS</span>
+                            </div>
+                            <div id="vatRow" class="hidden flex justify-between items-center text-slate-600">
+                                <span data-i18n="vatLabel">VAT (18%):</span>
+                                <span id="vatDisplay" class="font-semibold">6,300.00 TZS</span>
+                            </div>
+                            <div class="border-t border-slate-300 pt-2.5 flex justify-between items-center">
+                                <span id="totalDueLabelEl" class="font-extrabold text-sm uppercase" style="color: #1e3a8a;" data-i18n="totalDueLabel">Total Due:</span>
+                                <span id="grandTotalDisplay" class="font-black text-base" style="color: #d97706;">35,000.00 TZS</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FOOTER & SIGNATURE -->
+                <div class="mt-10 pt-6 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 text-xs">
+                    <div class="space-y-1 max-w-sm">
+                        <p id="thankYouText" class="font-bold text-slate-700" contenteditable="true">Thank you for your business!</p>
+                        <p id="footerContactText" class="text-slate-400 text-[11px] leading-relaxed" contenteditable="true">
+                            For any questions regarding this invoice, please contact us by phone at +255 686 797 550 or by email at vituplusofficial@gmail.com.
+                        </p>
+                    </div>
+                    <div class="text-left sm:text-right w-full sm:w-auto">
+                        <div class="h-12 border-b border-dashed border-slate-400 w-48 sm:ml-auto mb-1.5"></div>
+                        <p id="signatureTitleText" class="font-bold uppercase tracking-wider text-[11px] text-slate-500" contenteditable="true">Authorized Signature &amp; Stamp</p>
+                        <p contenteditable="true" class="font-semibold text-slate-700">VITU PLUS Management</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MOBILE FLOATING BOTTOM ACTION BAR -->
+    <div class="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 shadow-lg">
+        <button type="button" onclick="addInvoiceRow()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 shrink-0" title="Add row">
+            <i data-lucide="plus" class="w-4 h-4 text-blue-600"></i>
+            <span data-i18n="addRowBtn">Row</span>
+        </button>
+        <button type="button" onclick="toggleMobileDrawer(true)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 shrink-0" title="Customize and merge PDF">
+            <i data-lucide="files" class="w-4 h-4 text-blue-600"></i>
+            <span><span data-i18n="mergeShortBtn">Merge</span> (<span id="mobileBadgeCount">0</span>)</span>
+        </button>
+        <button type="button" onclick="generateAndDownloadMergedPDF()" class="export-pdf-trigger flex-1 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 text-xs">
+            <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate" data-i18n="downloadPdfShortBtn">Download PDF</span>
+        </button>
+    </div>
+
+    <!-- NOTIFICATION TOAST BOX -->
+    <div id="toastBox" class="no-print fixed bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:max-w-sm z-50 hidden transform transition-all duration-300">
+        <div id="toastContent" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 text-xs font-medium">
+            <i data-lucide="info" id="toastIcon" class="w-4 h-4 text-blue-400 shrink-0"></i>
+            <span id="toastMessage">Message</span>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Global Application State
+        let mergedFiles = [];
+        let isMobileCompactMode = false;
+        let currentLang = 'en';
+        let currentTextScale = 100;
+        let savedSelectionRange = null;
+
+        // EN / FR Translation Dictionary
+        const translations = {
+            en: {
+                pageTitle: 'Invoice Editor - VITU PLUS (Mobile & Desktop)',
+                nextLangLabel: 'FR',
+                fluidView: 'Fluid View',
+                a4Preview: 'A4 Preview',
+                settingsBtn: 'Settings',
+                sidebarSubtitle: 'Invoice Editor & PDF Merger',
+                logoSectionTitle: 'Logo & Header Frame',
+                resetBtn: 'Reset',
+                uploadLogoLabel: 'Upload logo (PNG, JPG, SVG)',
+                logoWidthLabel: 'Logo frame width',
+                logoHeightLabel: 'Logo frame height',
+                fitLabel: 'Fit:',
+                fitContain: 'Proportions (Contain)',
+                fitCover: 'Fill Frame (Cover)',
+                fitStretch: 'Stretch (Fill)',
+                alignLabel: 'Alignment:',
+                alignLeft: 'Left',
+                alignCenter: 'Center',
+                alignSpread: 'Spread',
+                colorsSectionTitle: 'Text Colors, Size & Theme',
+                textSizeLabel: 'Text Size',
+                selectionTip: 'Tip: Select any text on the invoice to change its individual color.',
+                selectionColorLabel: 'Color:',
+                primaryColorLabel: 'Primary',
+                accentColorLabel: 'Accent',
+                bodyTextColorLabel: 'Body text',
+                bodyTextDesc: 'Paragraphs, descriptions',
+                themesLabel: 'Themes:',
+                vatSectionTitle: 'Invoice & VAT Settings',
+                applyVatLabel: 'Apply VAT (18%)',
+                currencyLabel: 'Currency',
+                mergeSectionTitle: 'Merge PDF / Images',
+                mergeDesc: 'Add documents (<em>Verification Report</em>, TRA receipts, photos) to merge automatically after the invoice.',
+                addMergeFilesBtn: 'Add PDF or Images (JPG, PNG)',
+                downloadPdfBtn: 'Download Final PDF',
+                downloadPdfShortBtn: 'Download PDF',
+                printDirectBtn: 'Print directly',
+                directEditStrong: 'Direct Edit:',
+                directEditHint: 'Tap any text or amount to edit it. Select text to color it.',
+                addRowBtn: 'Row',
+                mergeShortBtn: 'Merge',
+                invoiceMainTitle: 'INVOICE',
+                billToLabel: 'Bill To / Client:',
+                invoiceNoLabel: 'Invoice No :',
+                dateLabel: 'Date :',
+                statusLabel: 'Status :',
+                statusDefault: 'Payable upon receipt',
+                colNo: 'NO',
+                colDescription: 'Description',
+                colQty: 'Qty',
+                colUnitPrice: 'Unit Price',
+                colAmount: 'Amount',
+                newRowDesc: 'New item or service',
+                paymentTermsTitle: 'Payment Terms:',
+                paymentTermsHtml: '<p><strong>Account Name:</strong> VITU PLUS</p><p><strong>Mobile Money (Airtel / Tigo / M-Pesa):</strong> +255 686 797 550</p><p><strong>Reference:</strong> Please include the invoice number</p>',
+                subtotalLabel: 'Subtotal:',
+                vatLabel: 'VAT (18%):',
+                totalDueLabel: 'Total Due:',
+                thankYouText: 'Thank you for your business!',
+                footerContactText: 'For any questions regarding this invoice, please contact us by phone at +255 686 797 550 or by email at vituplusofficial@gmail.com.',
+                signatureTitleText: 'Authorized Signature & Stamp',
+                toastLangChanged: 'Language switched to English.',
+                toastFluidEnabled: 'Fluid view enabled: optimized reading & typing on phone.',
+                toastA4Enabled: 'A4 Preview enabled: faithful paper layout.',
+                toastLogoUploaded: 'Logo uploaded successfully!',
+                toastMinRow: 'The invoice must contain at least one row.',
+                toastFilesAdded: (count) => `${count} document(s) added for PDF merge.`,
+                toastGeneratingPdf: 'Generating high-definition PDF...',
+                toastPdfSuccess: 'Invoice PDF downloaded successfully!',
+                toastPdfError: 'Error generating PDF. Please try again.',
+                fileSingular: 'file',
+                filePlural: 'files'
+            },
+            fr: {
+                pageTitle: 'Éditeur de Facture - VITU PLUS (Mobile & Desktop)',
+                nextLangLabel: 'EN',
+                fluidView: 'Vue Fluide',
+                a4Preview: 'Aperçu A4',
+                settingsBtn: 'Réglages',
+                sidebarSubtitle: 'Éditeur de Facture & Fusion PDF',
+                logoSectionTitle: 'Logo & Cadre d\'en-tête',
+                resetBtn: 'Réinitialiser',
+                uploadLogoLabel: 'Importer un logo (PNG, JPG, SVG)',
+                logoWidthLabel: 'Largeur du cadre logo',
+                logoHeightLabel: 'Hauteur du cadre logo',
+                fitLabel: 'Ajustement :',
+                fitContain: 'Proportions (Contain)',
+                fitCover: 'Remplir (Cover)',
+                fitStretch: 'Étirer (Fill)',
+                alignLabel: 'Alignement :',
+                alignLeft: 'Gauche',
+                alignCenter: 'Centre',
+                alignSpread: 'Étendu',
+                colorsSectionTitle: 'Couleurs du texte, Taille & Thème',
+                textSizeLabel: 'Taille du texte',
+                selectionTip: 'Astuce : Sélectionnez du texte sur la facture pour changer sa couleur.',
+                selectionColorLabel: 'Couleur :',
+                primaryColorLabel: 'Principale',
+                accentColorLabel: 'Accent',
+                bodyTextColorLabel: 'Texte général',
+                bodyTextDesc: 'Paragraphes, descriptions',
+                themesLabel: 'Thèmes :',
+                vatSectionTitle: 'Paramètres Facture & TVA',
+                applyVatLabel: 'Appliquer la TVA (18%)',
+                currencyLabel: 'Devise affichée',
+                mergeSectionTitle: 'Fusionner PDF / Images',
+                mergeDesc: 'Ajoutez des documents (<em>Verification Report</em>, reçus TRA, photos) à fusionner automatiquement à la suite de la facture.',
+                addMergeFilesBtn: 'Ajouter PDF ou Images (JPG, PNG)',
+                downloadPdfBtn: 'Télécharger PDF Final',
+                downloadPdfShortBtn: 'Télécharger PDF',
+                printDirectBtn: 'Imprimer directement',
+                directEditStrong: 'Édition Directe :',
+                directEditHint: 'Touchez un texte pour l\'éditer. Sélectionnez-le pour changer sa couleur.',
+                addRowBtn: 'Ligne',
+                mergeShortBtn: 'Fusion',
+                invoiceMainTitle: 'FACTURE',
+                billToLabel: 'Facturé à / Client :',
+                invoiceNoLabel: 'N° Facture :',
+                dateLabel: 'Date :',
+                statusLabel: 'Statut :',
+                statusDefault: 'Payable à réception',
+                colNo: 'N°',
+                colDescription: 'Description',
+                colQty: 'Qté',
+                colUnitPrice: 'Prix Unitaire',
+                colAmount: 'Montant',
+                newRowDesc: 'Nouvel article ou prestation',
+                paymentTermsTitle: 'Modalités de paiement :',
+                paymentTermsHtml: '<p><strong>Nom du compte :</strong> VITU PLUS</p><p><strong>Mobile Money (Airtel / Tigo / M-Pesa) :</strong> +255 686 797 550</p><p><strong>Référence :</strong> Indiquer le numéro de facture</p>',
+                subtotalLabel: 'Sous-total :',
+                vatLabel: 'TVA (18%) :',
+                totalDueLabel: 'Total à payer :',
+                thankYouText: 'Merci pour votre confiance !',
+                footerContactText: 'Pour toute question concernant cette facture, veuillez nous contacter par téléphone au +255 686 797 550 ou par e-mail à vituplusofficial@gmail.com.',
+                signatureTitleText: 'Signature & Cachet Autorisé',
+                toastLangChanged: 'Langue changée en français.',
+                toastFluidEnabled: 'Mode fluide activé : lecture et saisie optimisées pour téléphone.',
+                toastA4Enabled: 'Mode Aperçu A4 activé : rendu fidèle au papier.',
+                toastLogoUploaded: 'Logo importé avec succès !',
+                toastMinRow: 'La facture doit contenir au moins une ligne.',
+                toastFilesAdded: (count) => `${count} document(s) ajouté(s) pour la fusion PDF.`,
+                toastGeneratingPdf: 'Génération du PDF haute définition en cours...',
+                toastPdfSuccess: 'Facture PDF téléchargée avec succès !',
+                toastPdfError: 'Erreur lors de la génération du PDF. Veuillez réessayer.',
+                fileSingular: 'fichier',
+                filePlural: 'fichiers'
+            }
+        };
+
+        /**
+         * Text Size Controls (Global Invoice Scale)
+         */
+        function setTextSize(percent) {
+            currentTextScale = Math.min(130, Math.max(80, parseInt(percent, 10) || 100));
+            const sheet = document.getElementById('invoiceSheet');
+            sheet.style.setProperty('--invoice-text-scale', (currentTextScale / 100).toFixed(2));
+            document.getElementById('textSizeSlider').value = currentTextScale;
+            document.getElementById('textSizeVal').textContent = currentTextScale + '%';
+            adjustSheetScale();
+        }
+
+        function changeTextSize(delta) {
+            setTextSize(currentTextScale + delta);
+        }
+
+        function resetTextSize() {
+            setTextSize(100);
+        }
+
+        /**
+         * Text Selection Color Picker Toolbar Logic
+         */
+        function updateSelectionToolbar() {
+            const toolbar = document.getElementById('selectionColorToolbar');
+            const sheet = document.getElementById('invoiceSheet');
+            const selection = window.getSelection();
+
+            if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+                toolbar.classList.add('hidden');
+                return;
+            }
+
+            const range = selection.getRangeAt(0);
+            const selectedText = selection.toString().trim();
+
+            if (!selectedText || !sheet.contains(range.commonAncestorContainer)) {
+                toolbar.classList.add('hidden');
+                return;
+            }
+
+            savedSelectionRange = range.cloneRange();
+            const rect = range.getBoundingClientRect();
+
+            // Position toolbar cleanly above selection (or below if near top edge)
+            const toolbarHeight = 42;
+            let topPos = rect.top - toolbarHeight - 8;
+            if (topPos < 10) {
+                topPos = rect.bottom + 8;
+            }
+            const leftPos = Math.min(window.innerWidth - 140, Math.max(140, rect.left + rect.width / 2));
+
+            toolbar.style.top = `${topPos}px`;
+            toolbar.style.left = `${leftPos}px`;
+            toolbar.classList.remove('hidden');
+        }
+
+        function applyColorToSelection(color) {
+            const selection = window.getSelection();
+            if (savedSelectionRange) {
+                selection.removeAllRanges();
+                selection.addRange(savedSelectionRange);
+            }
+            if (!selection || selection.isCollapsed) return;
+
+            document.execCommand('styleWithCSS', false, true);
+            document.execCommand('foreColor', false, color);
+
+            if (selection.rangeCount > 0) {
+                savedSelectionRange = selection.getRangeAt(0).cloneRange();
+            }
+        }
+
+        function applySelectedTextColor(event, color) {
+            event.preventDefault();
+            applyColorToSelection(color);
+        }
+
+        function applyCustomSelectionColor(color) {
+            applyColorToSelection(color);
+        }
+
+        document.addEventListener('selectionchange', () => {
+            // Defer slightly so mouseup/touchend settles cleanly
+            setTimeout(updateSelectionToolbar, 10);
+        });
+
+        document.addEventListener('mousedown', (e) => {
+            const toolbar = document.getElementById('selectionColorToolbar');
+            if (!toolbar.contains(e.target)) {
+                setTimeout(updateSelectionToolbar, 20);
+            }
+        });
+
+        /**
+         * Apply selected language ('en' or 'fr')
+         */
+        function applyLanguage(lang, showNotification = false) {
+            currentLang = lang;
+            const dict = translations[lang];
+            document.documentElement.lang = lang;
+            document.getElementById('pageTitleTag').textContent = dict.pageTitle;
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key] !== undefined) {
+                    if (key === 'mergeDesc') {
+                        el.innerHTML = dict[key];
+                    } else {
+                        el.textContent = dict[key];
+                    }
+                }
+            });
+
+            document.querySelectorAll('.lang-btn-label').forEach(lbl => {
+                lbl.textContent = dict.nextLangLabel;
+            });
+
+            const viewModeText = document.getElementById('mobileViewModeText');
+            if (viewModeText) {
+                viewModeText.textContent = isMobileCompactMode ? dict.a4Preview : dict.fluidView;
+            }
+
+            document.getElementById('invoiceMainTitle').textContent = dict.invoiceMainTitle;
+            document.getElementById('billToLabel').textContent = dict.billToLabel;
+            document.getElementById('statusValueField').textContent = dict.statusDefault;
+            document.getElementById('paymentTermsBody').innerHTML = dict.paymentTermsHtml;
+            document.getElementById('thankYouText').textContent = dict.thankYouText;
+            document.getElementById('footerContactText').textContent = dict.footerContactText;
+            document.getElementById('signatureTitleText').textContent = dict.signatureTitleText;
+
+            renderMergedFilesList();
+
+            if (showNotification) {
+                showToast(dict.toastLangChanged, 'success');
+            }
+            adjustSheetScale();
+        }
+
+        function toggleLanguage() {
+            const nextLang = currentLang === 'en' ? 'fr' : 'en';
+            applyLanguage(nextLang, true);
+        }
+
+        /**
+         * Toast notification helper
+         */
+        function showToast(message, type = 'info') {
+            const toastBox = document.getElementById('toastBox');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.textContent = message;
+            toastIcon.className = 'w-4 h-4 shrink-0 ' + (
+                type === 'error' ? 'text-red-400' :
+                type === 'success' ? 'text-emerald-400' : 'text-blue-400'
+            );
+
+            toastBox.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toastBox.classList.add('hidden');
+            }, 3500);
+        }
+
+        /**
+         * Mobile drawer toggle
+         */
+        function toggleMobileDrawer(open) {
+            const sidebar = document.getElementById('settingsSidebar');
+            const backdrop = document.getElementById('mobileDrawerBackdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+        }
+
+        /**
+         * Auto-scale A4 sheet to viewport width on smaller screens
+         */
+        function adjustSheetScale() {
+            const wrapper = document.getElementById('sheetScaleWrapper');
+            const sheet = document.getElementById('invoiceSheet');
+            const mainArea = document.getElementById('mainCanvasArea');
+
+            if (!wrapper || !sheet) return;
+
+            if (isMobileCompactMode && window.innerWidth < 1024) {
+                sheet.style.transform = 'none';
+                wrapper.style.height = 'auto';
+                return;
+            }
+
+            const availableWidth = mainArea.clientWidth - (window.innerWidth < 640 ? 24 : 48);
+            sheet.style.transform = 'none';
+            const sheetWidth = sheet.offsetWidth;
+            const sheetHeight = sheet.offsetHeight;
+
+            if (availableWidth < sheetWidth) {
+                const scale = availableWidth / sheetWidth;
+                sheet.style.transform = `scale(${scale})`;
+                wrapper.style.height = `${sheetHeight * scale + 16}px`;
+            } else {
+                sheet.style.transform = 'none';
+                wrapper.style.height = 'auto';
+            }
+        }
+
+        function toggleMobileDisplayMode() {
+            isMobileCompactMode = !isMobileCompactMode;
+            const dict = translations[currentLang];
+            const btnText = document.getElementById('mobileViewModeText');
+            if (isMobileCompactMode) {
+                document.body.classList.add('mobile-compact-mode');
+                btnText.textContent = dict.a4Preview;
+                showToast(dict.toastFluidEnabled, 'info');
+            } else {
+                document.body.classList.remove('mobile-compact-mode');
+                btnText.textContent = dict.fluidView;
+                showToast(dict.toastA4Enabled, 'info');
+            }
+            adjustSheetScale();
+        }
+
+        window.addEventListener('load', () => {
+            applyLanguage('en', false);
+            adjustSheetScale();
+            recalculateTotals();
+        });
+        window.addEventListener('resize', adjustSheetScale);
+
+        /**
+         * Logo Upload & Reset Management
+         */
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('logoPreviewImg');
+                const defaultSvg = document.getElementById('defaultLogoSvg');
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                defaultSvg.classList.add('hidden');
+                showToast(translations[currentLang].toastLogoUploaded, 'success');
+                setTimeout(adjustSheetScale, 100);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogo() {
+            const img = document.getElementById('logoPreviewImg');
+            const defaultSvg = document.getElementById('defaultLogoSvg');
+            const container = document.getElementById('logoContainer');
+
+            img.src = '';
+            img.classList.add('hidden');
+            defaultSvg.classList.remove('hidden');
+
+            container.style.width = '360px';
+            container.style.height = '95px';
+            document.getElementById('logoWidthSlider').value = 360;
+            document.getElementById('logoHeightSlider').value = 95;
+            document.getElementById('logoWidthVal').textContent = '360 px';
+            document.getElementById('logoHeightVal').textContent = '95 px';
+            adjustSheetScale();
+        }
+
+        function updateLogoDimensions() {
+            const w = document.getElementById('logoWidthSlider').value;
+            const h = document.getElementById('logoHeightSlider').value;
+            const container = document.getElementById('logoContainer');
+
+            container.style.width = w + 'px';
+            container.style.height = h + 'px';
+            document.getElementById('logoWidthVal').textContent = w + ' px';
+            document.getElementById('logoHeightVal').textContent = h + ' px';
+            adjustSheetScale();
+        }
+
+        function updateLogoFit() {
+            const fit = document.getElementById('logoFitSelect').value;
+            document.getElementById('logoPreviewImg').style.objectFit = fit;
+        }
+
+        function setLogoAlign(alignValue) {
+            const header = document.getElementById('headerWrapper');
+            header.style.justifyContent = alignValue;
+        }
+
+        /**
+         * Direct mouse & touch resize for logo container
+         */
+        (function initLogoResize() {
+            const handle = document.getElementById('resizeHandle');
+            const container = document.getElementById('logoContainer');
+            let isResizing = false;
+            let startX, startY, startW, startH;
+
+            function startDrag(clientX, clientY) {
+                isResizing = true;
+                startX = clientX;
+                startY = clientY;
+                startW = container.offsetWidth;
+                startH = container.offsetHeight;
+                container.classList.add('active');
+            }
+
+            function onDrag(clientX, clientY) {
+                if (!isResizing) return;
+                const newW = Math.min(650, Math.max(80, startW + (clientX - startX)));
+                const newH = Math.min(240, Math.max(40, startH + (clientY - startY)));
+
+                container.style.width = newW + 'px';
+                container.style.height = newH + 'px';
+
+                document.getElementById('logoWidthSlider').value = Math.round(newW);
+                document.getElementById('logoHeightSlider').value = Math.round(newH);
+                document.getElementById('logoWidthVal').textContent = Math.round(newW) + ' px';
+                document.getElementById('logoHeightVal').textContent = Math.round(newH) + ' px';
+                adjustSheetScale();
+            }
+
+            function stopDrag() {
+                if (isResizing) {
+                    isResizing = false;
+                    container.classList.remove('active');
+                }
+            }
+
+            handle.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                startDrag(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => onDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', stopDrag);
+
+            handle.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    e.preventDefault();
+                    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            window.addEventListener('touchmove', (e) => {
+                if (isResizing && e.touches.length === 1) {
+                    onDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            window.addEventListener('touchend', stopDrag);
+        })();
+
+        /**
+         * Global Theme Colors Update
+         */
+        function updateColors() {
+            const primary = document.getElementById('primaryColorPicker').value;
+            const accent = document.getElementById('accentColorPicker').value;
+            const bodyText = document.getElementById('bodyTextColorPicker').value;
+
+            document.getElementById('primaryColorHex').textContent = primary.toUpperCase();
+            document.getElementById('accentColorHex').textContent = accent.toUpperCase();
+            document.getElementById('bodyTextColorHex').textContent = bodyText.toUpperCase();
+
+            document.getElementById('headerWrapper').style.borderColor = primary;
+            document.getElementById('invoiceMainTitle').style.color = primary;
+            document.getElementById('tableHeaderRow').style.backgroundColor = primary;
+            document.getElementById('totalDueLabelEl').style.color = primary;
+
+            document.getElementById('companyNameRight').style.color = accent;
+            document.getElementById('invoiceNumberField').style.color = accent;
+            document.getElementById('grandTotalDisplay').style.color = accent;
+
+            document.getElementById('invoiceSheet').style.color = bodyText;
+        }
+
+        function applyTheme(primary, accent, bodyText) {
+            document.getElementById('primaryColorPicker').value = primary;
+            document.getElementById('accentColorPicker').value = accent;
+            document.getElementById('bodyTextColorPicker').value = bodyText;
+            updateColors();
+        }
+
+        /**
+         * Invoice Line Items Management
+         */
+        function addInvoiceRow() {
+            const tbody = document.getElementById('invoiceItemsBody');
+            const rowCount = tbody.querySelectorAll('.item-row').length + 1;
+            const dict = translations[currentLang];
+
+            const tr = document.createElement('tr');
+            tr.className = 'item-row hover:bg-slate-50/80 transition';
+            tr.innerHTML = `
+                <td class="py-3 px-2.5 sm:px-3 text-center font-semibold row-index">${rowCount}</td>
+                <td class="py-3 px-2.5 sm:px-3 font-medium" contenteditable="true">${dict.newRowDesc}</td>
+                <td class="py-3 px-1.5 sm:px-3 text-center">
+                    <input type="number" min="0" step="any" value="1" oninput="recalculateTotals()" class="qty-input w-12 sm:w-14 text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded py-1 font-medium focus:outline-none">
+                </td>
+                <td class="py-3 px-1.5 sm:px-3 text-right">
+                    <input type="number" min="0" step="any" value="0" oninput="recalculateTotals()" class="price-input w-20 sm:w-28 text-right bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded py-1 font-medium focus:outline-none">
+                </td>
+                <td class="py-3 px-2.5 sm:px-3 text-right font-bold row-total">0.00</td>
+                <td class="py-3 px-1 text-center no-capture">
+                    <button type="button" onclick="removeInvoiceRow(this)" class="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition" title="Remove row">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            lucide.createIcons();
+            recalculateTotals();
+            adjustSheetScale();
+        }
+
+        function removeInvoiceRow(btn) {
+            const tbody = document.getElementById('invoiceItemsBody');
+            const rows = tbody.querySelectorAll('.item-row');
+            if (rows.length <= 1) {
+                showToast(translations[currentLang].toastMinRow, 'error');
+                return;
+            }
+            btn.closest('tr').remove();
+            tbody.querySelectorAll('.item-row').forEach((row, idx) => {
+                row.querySelector('.row-index').textContent = idx + 1;
+            });
+            recalculateTotals();
+            adjustSheetScale();
+        }
+
+        function formatMoney(amount) {
+            return amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function recalculateTotals() {
+            const rows = document.querySelectorAll('.item-row');
+            const currency = document.getElementById('currencyInput').value.trim() || 'TZS';
+            const applyVat = document.getElementById('vatToggle').checked;
+
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                const price = parseFloat(row.querySelector('.price-input').value) || 0;
+                const lineTotal = qty * price;
+                subtotal += lineTotal;
+                row.querySelector('.row-total').textContent = formatMoney(lineTotal);
+            });
+
+            const vatAmount = applyVat ? subtotal * 0.18 : 0;
+            const grandTotal = subtotal + vatAmount;
+
+            const vatRow = document.getElementById('vatRow');
+            if (applyVat) {
+                vatRow.classList.remove('hidden');
+            } else {
+                vatRow.classList.add('hidden');
+            }
+
+            document.getElementById('subtotalDisplay').textContent = `${formatMoney(subtotal)} ${currency}`;
+            document.getElementById('vatDisplay').textContent = `${formatMoney(vatAmount)} ${currency}`;
+            document.getElementById('grandTotalDisplay').textContent = `${formatMoney(grandTotal)} ${currency}`;
+        }
+
+        /**
+         * Merge Files Management
+         */
+        function handleMergeFiles(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                mergedFiles.push(file);
+            });
+
+            event.target.value = '';
+            renderMergedFilesList();
+            showToast(translations[currentLang].toastFilesAdded(files.length), 'success');
+        }
+
+        function removeMergedFile(index) {
+            mergedFiles.splice(index, 1);
+            renderMergedFilesList();
+        }
+
+        function renderMergedFilesList() {
+            const list = document.getElementById('mergeFilesList');
+            const countLabel = document.getElementById('attachmentCount');
+            const mobileBadge = document.getElementById('mobileBadgeCount');
+            const dict = translations[currentLang];
+            const unitLabel = mergedFiles.length === 1 ? dict.fileSingular : dict.filePlural;
+
+            countLabel.textContent = `${mergedFiles.length} ${unitLabel}`;
+            if (mobileBadge) mobileBadge.textContent = mergedFiles.length;
+
+            list.innerHTML = '';
+            mergedFiles.forEach((file, index) => {
+                const isPdf = file.type === 'application/pdf';
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 text-xs';
+                li.innerHTML = `
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <i data-lucide="${isPdf ? 'file-text' : 'image'}" class="w-4 h-4 ${isPdf ? 'text-red-500' : 'text-blue-500'} shrink-0"></i>
+                        <span class="truncate font-medium text-slate-700">${file.name}</span>
+                    </div>
+                    <button type="button" onclick="removeMergedFile(${index})" class="p-1 text-slate-400 hover:text-red-500 shrink-0" title="Remove">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                list.appendChild(li);
+            });
+            lucide.createIcons();
+        }
+
+        /**
+         * Direct Print
+         */
+        function printDirect() {
+            toggleMobileDrawer(false);
+            document.getElementById('selectionColorToolbar').classList.add('hidden');
+            setTimeout(() => {
+                window.print();
+            }, 250);
+        }
+
+        /**
+         * Generate A4 PDF and Merge Attachments
+         */
+        async function generateAndDownloadMergedPDF() {
+            const triggers = document.querySelectorAll('.export-pdf-trigger');
+            const sheet = document.getElementById('invoiceSheet');
+            const wasCompact = document.body.classList.contains('mobile-compact-mode');
+            const dict = translations[currentLang];
+
+            try {
+                toggleMobileDrawer(false);
+                document.getElementById('selectionColorToolbar').classList.add('hidden');
+                triggers.forEach(btn => {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-75');
+                });
+                showToast(dict.toastGeneratingPdf, 'info');
+
+                if (wasCompact) {
+                    document.body.classList.remove('mobile-compact-mode');
+                }
+                document.body.classList.add('capturing');
+
+                const inputs = sheet.querySelectorAll('input[type="number"]');
+                const tempSpans = [];
+                inputs.forEach(inp => {
+                    const span = document.createElement('span');
+                    span.className = 'font-medium';
+                    span.textContent = inp.classList.contains('price-input')
+                        ? formatMoney(parseFloat(inp.value) || 0)
+                        : (inp.value || '0');
+                    inp.style.display = 'none';
+                    inp.parentNode.insertBefore(span, inp);
+                    tempSpans.push({ inp, span });
+                });
+
+                await new Promise(r => setTimeout(r, 120));
+
+                const canvas = await html2canvas(sheet, {
+                    scale: 2.2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 1024
+                });
+
+                tempSpans.forEach(({ inp, span }) => {
+                    span.remove();
+                    inp.style.display = '';
+                });
+                document.body.classList.remove('capturing');
+                if (wasCompact) {
+                    document.body.classList.add('mobile-compact-mode');
+                }
+                adjustSheetScale();
+
+                const { PDFDocument } = PDFLib;
+                const finalPdf = await PDFDocument.create();
+
+                const invoiceImgBytes = canvas.toDataURL('image/png');
+                const invoiceImage = await finalPdf.embedPng(invoiceImgBytes);
+                const a4Width = 595.28;
+                const a4Height = 841.89;
+                const page = finalPdf.addPage([a4Width, a4Height]);
+
+                const imgAspect = canvas.width / canvas.height;
+                let drawW = a4Width;
+                let drawH = a4Width / imgAspect;
+                if (drawH > a4Height) {
+                    drawH = a4Height;
+                    drawW = a4Height * imgAspect;
+                }
+                page.drawImage(invoiceImage, {
+                    x: (a4Width - drawW) / 2,
+                    y: a4Height - drawH,
+                    width: drawW,
+                    height: drawH
+                });
+
+                for (const file of mergedFiles) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    if (file.type === 'application/pdf') {
+                        const externalPdf = await PDFDocument.load(arrayBuffer);
+                        const copiedPages = await finalPdf.copyPages(externalPdf, externalPdf.getPageIndices());
+                        copiedPages.forEach(p => finalPdf.addPage(p));
+                    } else if (file.type.startsWith('image/')) {
+                        const embeddedImg = file.type === 'image/png'
+                            ? await finalPdf.embedPng(arrayBuffer)
+                            : await finalPdf.embedJpg(arrayBuffer);
+                        const imgPage = finalPdf.addPage([a4Width, a4Height]);
+                        const scale = Math.min((a4Width - 40) / embeddedImg.width, (a4Height - 40) / embeddedImg.height);
+                        const w = embeddedImg.width * scale;
+                        const h = embeddedImg.height * scale;
+                        imgPage.drawImage(embeddedImg, {
+                            x: (a4Width - w) / 2,
+                            y: (a4Height - h) / 2,
+                            width: w,
+                            height: h
+                        });
+                    }
+                }
+
+                const pdfBytes = await finalPdf.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                const invoiceNo = (document.getElementById('invoiceNumberField').textContent || 'VITU_PLUS').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `Invoice_${invoiceNo}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast(dict.toastPdfSuccess, 'success');
+            } catch (error) {
+                console.error(error);
+                document.body.classList.remove('capturing');
+                if (wasCompact) document.body.classList.add('mobile-compact-mode');
+                adjustSheetScale();
+                showToast(dict.toastPdfError, 'error');
+            } finally {
+                triggers.forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-75');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
