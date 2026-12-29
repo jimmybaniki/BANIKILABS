@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Espace Client - BANIKI LABS | Portail Projet</title>
+    
+    <!-- Scripts et Styles externes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
+        
+        :root {
+            --gold: #FFD700;
+            --gold-soft: rgba(255, 215, 0, 0.15);
+            --bg-dark: #050505;
+            --bg-panel: #111111;
+            --bg-card: #181818;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* Personnalisation de la barre de défilement */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 215, 0, 0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .glass-panel {
+            background: rgba(17, 17, 17, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        /* Effet brillance pour les boutons Login / Create Account */
+        @keyframes shimmer {
+            0% { transform: translateX(-120%) skewX(-20deg); }
+            100% { transform: translateX(220%) skewX(-20deg); }
+        }
+        .btn-cta-auth {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-cta-auth::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 40%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+            transform: translateX(-120%) skewX(-20deg);
+            transition: none;
+        }
+        .btn-cta-auth:hover::after {
+            animation: shimmer 0.85s ease-out;
+        }
+
+        /* Styles pour les modales */
+        .modal-overlay { display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content { transform: scale(0.95) translateY(20px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+        
+        /* Thème clair (Light Mode) */
+        body.light-mode {
+            --bg-dark: #f0f2f5;
+            --bg-panel: #ffffff;
+            --bg-card: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+        body.light-mode .glass-panel { background: rgba(255, 255, 255, 0.9); border-color: rgba(0,0,0,0.1); }
+        body.light-mode .text-white { color: #0f172a; }
+        body.light-mode .text-gray-400 { color: #64748b; }
+        body.light-mode .text-gray-300 { color: #475569; }
+        body.light-mode .border-white\/5, body.light-mode .border-white\/10 { border-color: rgba(0,0,0,0.08); }
+        body.light-mode .bg-white\/5 { background-color: rgba(0,0,0,0.04); }
+        body.light-mode .hover\:bg-white\/5:hover { background-color: rgba(0,0,0,0.08); }
+        body.light-mode input, body.light-mode select, body.light-mode textarea { color: #0f172a; background-color: #f8fafc; border-color: rgba(0,0,0,0.15); }
+        body.light-mode .bg-black\/50, body.light-mode .bg-black\/80 { background-color: rgba(255,255,255,0.85); }
+
+        /* Thème Gris (Gray Mode) */
+        body.gray-mode {
+            --bg-dark: #27272a;
+            --bg-panel: #3f3f46;
+            --bg-card: #52525b;
+            --text-main: #f4f4f5;
+            --text-muted: #d4d4d8;
+        }
+        body.gray-mode .glass-panel { background: rgba(63, 63, 70, 0.88); border-color: rgba(255,255,255,0.1); }
+        body.gray-mode .bg-black\/50, body.gray-mode .bg-black\/40, body.gray-mode .bg-black\/30 { background-color: rgba(39, 39, 42, 0.65); }
+
+        /* Thème Œil-Confort (Eye Comfort / Warm Sepia Mode) */
+        body.eye-comfort-mode {
+            --bg-dark: #f4ecd8;
+            --bg-panel: #fdf6e3;
+            --bg-card: #eee8d5;
+            --text-main: #3b3228;
+            --text-muted: #6e6254;
+            filter: sepia(0.18) brightness(0.96);
+        }
+        body.eye-comfort-mode .glass-panel { background: rgba(253, 246, 227, 0.92); border-color: rgba(59, 50, 40, 0.12); }
+        body.eye-comfort-mode .text-white { color: #3b3228; }
+        body.eye-comfort-mode .text-gray-400, body.eye-comfort-mode .text-gray-300 { color: #6e6254; }
+        body.eye-comfort-mode .border-white\/5, body.eye-comfort-mode .border-white\/10 { border-color: rgba(59, 50, 40, 0.12); }
+        body.eye-comfort-mode .bg-white\/5 { background-color: rgba(59, 50, 40, 0.05); }
+        body.eye-comfort-mode .hover\:bg-white\/5:hover { background-color: rgba(59, 50, 40, 0.1); }
+        body.eye-comfort-mode input, body.eye-comfort-mode select, body.eye-comfort-mode textarea { color: #3b3228; background-color: #fdf6e3; border-color: rgba(59, 50, 40, 0.2); }
+        body.eye-comfort-mode .bg-black\/50, body.eye-comfort-mode .bg-black\/80, body.eye-comfort-mode .bg-black\/30 { background-color: rgba(238, 232, 213, 0.85); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden selection:bg-[var(--gold)] selection:text-black">
+
+    <!-- Sidebar Client -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 glass-panel border-r border-white/10 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col shadow-[10px_0_30px_rgba(0,0,0,0.5)]">
+        
+        <!-- Logo -->
+        <div class="h-24 flex items-center px-6 border-b border-white/10 relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-r from-[var(--gold)]/10 to-transparent opacity-50"></div>
+            <a href="#" onclick="switchView('dashboard')" class="flex items-center gap-4 group cursor-pointer relative z-10 w-full">
+                <div class="w-12 h-12 bg-[var(--gold)] flex items-center justify-center rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)] group-hover:shadow-[0_0_30px_rgba(255,215,0,0.5)] transition-all">
+                    <span class="text-black font-black text-xl tracking-tighter">BL</span>
+                </div>
+                <div>
+                    <span class="font-black text-lg tracking-tight uppercase text-white block leading-none">Baniki <span class="text-[var(--gold)]">Labs</span></span>
+                    <span class="text-[9px] text-[var(--gold)] font-bold uppercase tracking-[0.3em]" data-i18n="client_portal">Espace Client</span>
+                </div>
+            </a>
+            <button onclick="toggleSidebar()" class="absolute right-4 md:hidden text-gray-400 hover:text-white z-20">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Menu Principal -->
+        <nav class="flex-1 overflow-y-auto py-8 px-4 space-y-2 no-scrollbar">
+            <p class="px-3 text-[10px] font-black uppercase tracking-widest text-gray-500 mb-4" data-i18n="nav_my_space">Mon Espace</p>
+            
+            <a href="#" id="nav-dashboard" onclick="switchView('dashboard')" class="nav-item active-nav flex items-center gap-4 px-4 py-3.5 rounded-xl bg-[var(--gold)] text-black font-black transition-all shadow-[0_0_15px_rgba(255,215,0,0.2)] active:scale-95">
+                <i class="fa-solid fa-chart-line w-5 text-center text-lg"></i>
+                <span class="text-sm uppercase tracking-wider" data-i18n="overview">Vue d'ensemble</span>
+            </a>
+            
+            <a href="#" id="nav-projets" onclick="switchView('projets')" class="nav-item flex items-center gap-4 px-4 py-3.5 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-bold transition-all group active:scale-95">
+                <i class="fa-solid fa-rocket w-5 text-center text-lg group-hover:text-[var(--gold)] transition-colors"></i>
+                <span class="text-sm uppercase tracking-wider" data-i18n="nav_projects">Mes Projets</span>
+            </a>
+
+            <a href="#" id="nav-modules" onclick="switchView('modules')" class="nav-item flex items-center gap-4 px-4 py-3.5 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-bold transition-all group active:scale-95">
+                <i class="fa-solid fa-lock-open w-5 text-center text-lg group-hover:text-[var(--gold)] transition-colors"></i>
+                <span class="text-sm uppercase tracking-wider" data-i18n="nav_modules">Débloquer Modules</span>
+                <span id="sidebarLockedBadge" class="ml-auto bg-[var(--gold)]/20 text-[var(--gold)] text-[9px] px-2 py-0.5 rounded-full font-black">2</span>
+            </a>
+
+            <div class="pt-6 mt-6 border-t border-white/10">
+                <p class="px-3 text-[10px] font-black uppercase tracking-widest text-gray-500 mb-4" data-i18n="nav_finance_support">Finances & Support</p>
+                
+                <a href="#" id="nav-chat" onclick="switchView('chat')" class="nav-item flex items-center gap-4 px-4 py-3.5 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-bold transition-all group active:scale-95">
+                    <i class="fa-solid fa-comments w-5 text-center text-lg group-hover:text-[var(--gold)] transition-colors"></i>
+                    <span class="text-sm uppercase tracking-wider" data-i18n="nav_chat">Chat Équipe</span>
+                    <span class="ml-auto w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                </a>
+                
+                <a href="#" id="nav-budget" onclick="switchView('budget')" class="nav-item flex items-center gap-4 px-4 py-3.5 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-bold transition-all group active:scale-95">
+                    <i class="fa-solid fa-wallet w-5 text-center text-lg group-hover:text-[var(--gold)] transition-colors"></i>
+                    <span class="text-sm uppercase tracking-wider" data-i18n="nav_budget">Budget & Factures</span>
+                </a>
+                
+                <a href="#" id="nav-params" onclick="switchView('params')" class="nav-item flex items-center gap-4 px-4 py-3.5 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-bold transition-all group active:scale-95">
+                    <i class="fa-solid fa-gear w-5 text-center text-lg group-hover:text-[var(--gold)] transition-colors"></i>
+                    <span class="text-sm uppercase tracking-wider" data-i18n="nav_settings">Paramètres</span>
+                </a>
+            </div>
+        </nav>
+
+        <!-- Client Profile Info -->
+        <div class="p-4 border-t border-white/10 bg-black/50">
+            <div class="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/5 cursor-pointer transition-colors border border-transparent hover:border-white/10">
+                <img src="https://ui-avatars.com/api/?name=Univ+Mlimani&background=3b82f6&color=fff&bold=true" alt="Client" class="w-12 h-12 rounded-lg border border-blue-500/50">
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-black text-white truncate uppercase">Univ. Mlimani</p>
+                    <p class="text-[10px] text-blue-400 uppercase tracking-widest truncate font-bold flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> <span data-i18n="client_premium">Client Premium</span></p>
+                </div>
+                <button title="Déconnexion" onclick="showToast(t('toast_logout'), 'info')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Overlay Mobile -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/90 z-40 hidden md:hidden backdrop-blur-sm"></div>
+
+    <!-- Contenu Principal -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden bg-[var(--bg-dark)] relative">
+        
+        <!-- Effet de lumière en fond -->
+        <div class="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] bg-[var(--gold)]/5 rounded-full blur-[150px] pointer-events-none -z-10"></div>
+
+        <!-- Barre supérieure (Ligne du dessus : Login & Create Account plus grands & attractifs + Réglage luminosité) -->
+        <div class="min-h-[58px] py-2 glass-panel border-b border-white/10 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-8 z-[65] relative shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-[10px] font-black uppercase tracking-widest" data-i18n="demo_mode">
+                    Mode Démo
+                </span>
+            </div>
+            <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                <!-- Bouton Réglage de luminosité -->
+                <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-2.5 py-2" title="Réglage de luminosité">
+                    <button onclick="cycleBrightnessTheme()" class="text-[var(--gold)] hover:text-white transition-colors" title="Changer le mode (Noir / Gris / Œil-Confort / Clair)">
+                        <i id="eyeComfortIcon" class="fa-solid fa-sun text-xs"></i>
+                    </button>
+                    <input type="range" id="brightnessSlider" min="60" max="125" value="100" oninput="setScreenBrightness(this.value)" aria-label="Réglage de luminosité" class="w-16 sm:w-20 h-1 accent-[var(--gold)] cursor-pointer">
+                    <span id="brightnessValue" class="text-[10px] font-mono text-gray-400 hidden sm:inline">100%</span>
+                </div>
+
+                <!-- Bouton Login (Plus grand et très engageant) -->
+                <button onclick="openModal('modalLogin')" class="btn-cta-auth flex items-center gap-2.5 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 border-2 border-blue-500/60 text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs tracking-wider hover:from-blue-600 hover:to-indigo-600 hover:border-blue-400 hover:shadow-[0_0_25px_rgba(59,130,246,0.55)] hover:-translate-y-0.5 active:scale-95 transition-all">
+                    <i class="fa-solid fa-right-to-bracket text-blue-400 text-sm"></i>
+                    <span data-i18n="login">Login</span>
+                </button>
+
+                <!-- Bouton Create Account (Plus grand, doré, très attractif) -->
+                <a href="projet.html" class="btn-cta-auth flex items-center gap-2.5 bg-gradient-to-r from-[var(--gold)] to-amber-400 text-black px-6 py-2.5 rounded-xl font-black uppercase text-xs tracking-wider shadow-[0_0_22px_rgba(255,215,0,0.4)] hover:shadow-[0_0_32px_rgba(255,215,0,0.7)] hover:scale-[1.03] hover:-translate-y-0.5 active:scale-95 transition-all">
+                    <i class="fa-solid fa-user-plus text-sm"></i>
+                    <span data-i18n="create_account">Create Account</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Header Supérieur -->
+        <header class="h-20 glass-panel border-b border-white/10 flex items-center justify-between px-4 sm:px-8 z-[60] relative shrink-0 gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleSidebar()" class="md:hidden w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[var(--gold)] hover:bg-white/10 transition-colors active:scale-95 shrink-0">
+                    <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="headerTitle" class="text-lg sm:text-xl font-black uppercase tracking-tight text-white flex items-center gap-2 truncate">
+                            <i class="fa-solid fa-chart-line text-[var(--gold)]"></i> <span data-i18n="overview">Vue d'ensemble</span>
+                        </h1>
+                    </div>
+                    <p id="headerSubtitle" class="text-[11px] text-gray-400 font-medium tracking-wide mt-0.5 hidden lg:block truncate" data-i18n="header_subtitle">Suivez l'évolution du portail universitaire et prévisualisez chaque page.</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- Sélecteur de Langue (FR / EN / SW) -->
+                <div class="flex items-center bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 hover:border-[var(--gold)]/40 transition-colors">
+                    <i class="fa-solid fa-language text-[var(--gold)] mr-1.5 text-sm hidden sm:inline"></i>
+                    <select id="langSelector" onchange="changeLanguage(this.value)" aria-label="Changer la langue" class="bg-transparent text-white text-[11px] font-black uppercase tracking-wider outline-none cursor-pointer">
+                        <option value="fr" class="bg-zinc-900 text-white">FR</option>
+                        <option value="en" class="bg-zinc-900 text-white">EN</option>
+                        <option value="sw" class="bg-zinc-900 text-white">SW</option>
+                    </select>
+                </div>
+
+                <!-- Bouton Œil Confort (Thème) -->
+                <button onclick="cycleBrightnessTheme()" id="eyeComfortBtn" title="Changer le thème (Noir / Gris / Œil-Confort / Clair)" class="flex items-center gap-1.5 bg-white/5 border border-white/10 text-white px-3 py-2 rounded-xl font-black uppercase text-[10px] tracking-widest hover:border-[var(--gold)]/50 active:scale-95 transition-all">
+                    <i class="fa-solid fa-eye text-[var(--gold)]"></i>
+                    <span id="eyeComfortLabel" class="hidden xl:inline" data-i18n="theme_dark">Noir</span>
+                </button>
+
+                <!-- Horloge -->
+                <div class="hidden 2xl:flex flex-col items-end mr-1">
+                    <span id="liveDate" class="text-[10px] text-gray-400 uppercase tracking-widest font-bold">-- --- ----</span>
+                    <span id="liveClock" class="text-base text-[var(--gold)] font-mono font-black tracking-wider leading-none">--:--:--</span>
+                </div>
+
+                <!-- Bouton Allouer Budget -->
+                <button onclick="openModal('modalAddBudget')" class="hidden lg:flex items-center gap-2 bg-green-500/10 border border-green-500/30 text-green-400 px-3.5 py-2 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-green-500 hover:text-black active:scale-95 transition-all">
+                    <i class="fa-solid fa-circle-plus"></i> <span data-i18n="add_budget">Allouer Budget</span>
+                </button>
+
+                <!-- Bouton Nouveau Projet -->
+                <button onclick="openModal('modalNewProject')" class="flex items-center gap-2 bg-[var(--gold)] text-black px-3.5 py-2 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-yellow-400 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,215,0,0.3)]">
+                    <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline" data-i18n="new_project">Nouveau Projet</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Zone de défilement -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-8 no-scrollbar relative z-10">
+            
+            <!-- VUE : DASHBOARD CLIENT -->
+            <div id="view-dashboard" class="view-section max-w-[1600px] mx-auto space-y-6 animate-fade-in">
+                
+                <!-- KPIs -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    
+                    <!-- KPI 1 : Progression Globale -->
+                    <div class="bg-[var(--bg-panel)] border border-[var(--gold)]/30 rounded-2xl p-4 relative overflow-hidden group hover:border-[var(--gold)] transition-all">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-[var(--gold)]/10 flex items-center justify-center text-[var(--gold)] border border-[var(--gold)]/20">
+                                <i class="fa-solid fa-bars-progress text-sm"></i>
+                            </div>
+                            <span class="text-[9px] text-green-400 font-bold uppercase tracking-widest" data-i18n="kpi_on_track">En bonne voie</span>
+                        </div>
+                        <p class="text-[9px] uppercase tracking-widest text-gray-400 font-bold mb-0.5" data-i18n="kpi_global_progress">Progression Globale</p>
+                        <h3 class="text-xl font-black text-white tracking-tighter" id="kpiGlobalProgress">65<span class="text-xs text-gray-500 font-bold">%</span></h3>
+                    </div>
+
+                    <!-- KPI 2 : Budget Total -->
+                    <div class="bg-[var(--bg-panel)] border border-white/5 rounded-2xl p-4 relative overflow-hidden group hover:border-white/20 transition-all">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 border border-white/10">
+                                <i class="fa-solid fa-vault text-xs"></i>
+                            </div>
+                            <button onclick="openModal('modalAddBudget')" class="text-[9px] text-[var(--gold)] font-bold uppercase tracking-widest hover:underline" data-i18n="kpi_add_btn">+ Allouer</button>
+                        </div>
+                        <p class="text-[9px] uppercase tracking-widest text-gray-500 font-bold mb-0.5" data-i18n="kpi_allocated_budget">Budget Alloué</p>
+                        <h3 class="text-base font-bold text-gray-300 tracking-tight" id="kpiTotalBudget">$6,500<span class="text-xs text-gray-500 font-normal">.00</span></h3>
+                    </div>
+
+                    <!-- KPI 3 : Budget Consommé -->
+                    <div class="bg-[var(--bg-panel)] border border-white/5 rounded-2xl p-4 relative overflow-hidden group hover:border-white/20 transition-all">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 border border-white/10">
+                                <i class="fa-solid fa-coins text-xs"></i>
+                            </div>
+                            <span class="px-1.5 py-0.5 rounded bg-white/5 text-gray-400 text-[9px] font-bold tracking-widest border border-white/10" id="kpiSpentPercent">54%</span>
+                        </div>
+                        <p class="text-[9px] uppercase tracking-widest text-gray-500 font-bold mb-0.5" data-i18n="kpi_spent_budget">Budget Engagé</p>
+                        <h3 class="text-base font-bold text-gray-300 tracking-tight" id="kpiSpentBudget">$3,500<span class="text-xs text-gray-500 font-normal">.00</span></h3>
+                    </div>
+
+                    <!-- KPI 4 : Modules Disponibles -->
+                    <div class="bg-[var(--bg-panel)] border border-white/5 rounded-2xl p-4 relative overflow-hidden group hover:border-purple-500/30 transition-all cursor-pointer" onclick="switchView('modules')">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
+                                <i class="fa-solid fa-puzzle-piece text-sm"></i>
+                            </div>
+                            <span class="px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 text-[9px] font-black tracking-widest border border-purple-500/20" id="kpiLockedCount">2 À débloquer</span>
+                        </div>
+                        <p class="text-[9px] uppercase tracking-widest text-gray-400 font-bold mb-0.5" data-i18n="kpi_pages_modules">Pages & Modules</p>
+                        <h3 class="text-sm font-black text-white uppercase tracking-tight mt-1 flex items-center gap-1.5"><span data-i18n="kpi_unlock_all">Tout débloquer</span> <i class="fa-solid fa-arrow-right text-[var(--gold)] text-xs"></i></h3>
+                    </div>
+                </div>
+
+                <!-- Projet Principal en Cours : SITE UNIVERSITAIRE -->
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 sm:gap-8">
+                    <div class="xl:col-span-2 bg-[var(--bg-panel)] border border-[var(--gold)]/20 rounded-3xl p-6 sm:p-8 relative overflow-hidden flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+                            <div>
+                                <span class="px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 text-[9px] font-black uppercase tracking-widest border border-blue-500/20 mb-2 inline-block">
+                                    <i class="fa-solid fa-graduation-cap mr-1"></i> <span data-i18n="main_project_badge">Projet Actif Principal — Modèle Universitaire</span>
+                                </span>
+                                <h3 class="text-2xl font-black uppercase tracking-tight text-white" data-i18n="main_project_title">Portail Web Universitaire Mlimani</h3>
+                                <p class="text-xs text-gray-400 mt-1"><span data-i18n="estimated_delivery">Livraison estimée :</span> <span class="text-white font-bold">15 Janvier 2027</span></p>
+                            </div>
+                            <button onclick="openModal('modalAddBudget')" class="bg-[var(--gold)] text-black px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-colors shrink-0">
+                                <i class="fa-solid fa-arrow-trend-up mr-1"></i> <span data-i18n="increase_budget">Augmenter Budget</span>
+                            </button>
+                        </div>
+
+                        <!-- Barre de progression principale -->
+                        <div class="mb-8">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold uppercase tracking-widest text-gray-400" data-i18n="dev_progress_label">Avancement global du développement</span>
+                                <span id="mainProgressLabel" class="text-sm font-black text-[var(--gold)]">65%</span>
+                            </div>
+                            <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden">
+                                <div id="mainProgressBar" class="h-full bg-gradient-to-r from-yellow-600 to-[var(--gold)] rounded-full w-[65%] shadow-[0_0_15px_rgba(255,215,0,0.5)] transition-all duration-700"></div>
+                            </div>
+                        </div>
+
+                        <!-- Développement de chaque page du site universitaire -->
+                        <h4 class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-4" data-i18n="pages_systems_title">Pages & Systèmes du Site Universitaire</h4>
+                        <div class="space-y-3 flex-1" id="activeProjectStages">
+                            
+                            <!-- Page 1 : Accueil -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)] border border-green-500/20">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-9 h-9 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-house"></i></div>
+                                    <div>
+                                        <p class="text-sm font-bold text-white" data-i18n="stage1_title">1. Page d'Accueil & Présentation</p>
+                                        <p class="text-[10px] text-gray-400"><span data-i18n="stage1_desc">Bannière interactive, chiffres clés, mot du recteur</span> — <span class="text-green-400 font-bold">100%</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 self-end sm:self-center">
+                                    <button onclick="openPreviewModal('accueil')" title="Prévisualiser la page" class="px-3 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 flex items-center justify-center gap-1.5 border border-blue-500/20 transition-colors text-[10px] font-bold uppercase tracking-wider">
+                                        <i class="fa-solid fa-eye text-xs"></i> <span data-i18n="btn_preview">Aperçu</span>
+                                    </button>
+                                    <button onclick="openStageUpdate(t('stage1_title'))" title="Demander une mise à jour" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-[var(--gold)] text-gray-300 hover:text-black flex items-center justify-center border border-white/10 transition-colors">
+                                        <i class="fa-solid fa-plus text-xs"></i>
+                                    </button>
+                                    <span class="px-2.5 py-1 rounded bg-green-500/10 text-green-400 text-[9px] font-bold uppercase tracking-widest ml-1" data-i18n="status_done">Terminé</span>
+                                </div>
+                            </div>
+
+                            <!-- Page 2 : Inscription -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--gold)]/30">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-9 h-9 rounded-full bg-[var(--gold)]/20 text-[var(--gold)] flex items-center justify-center shrink-0"><i class="fa-solid fa-user-graduate"></i></div>
+                                    <div>
+                                        <p class="text-sm font-bold text-white" data-i18n="stage2_title">2. Page Inscription & Admissions</p>
+                                        <p class="text-[10px] text-gray-400"><span data-i18n="stage2_desc">Formulaire étudiant, upload de diplômes, choix de faculté</span> — <span class="text-[var(--gold)] font-bold">80%</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 self-end sm:self-center">
+                                    <button onclick="openPreviewModal('inscription')" title="Prévisualiser la page" class="px-3 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 flex items-center justify-center gap-1.5 border border-blue-500/20 transition-colors text-[10px] font-bold uppercase tracking-wider">
+                                        <i class="fa-solid fa-eye text-xs"></i> <span data-i18n="btn_preview">Aperçu</span>
+                                    </button>
+                                    <button onclick="openStageUpdate(t('stage2_title'))" title="Demander une mise à jour" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-[var(--gold)] text-gray-300 hover:text-black flex items-center justify-center border border-white/10 transition-colors">
+                                        <i class="fa-solid fa-plus text-xs"></i>
+                                    </button>
+                                    <span class="px-2.5 py-1 rounded bg-[var(--gold)]/10 text-[var(--gold)] text-[9px] font-bold uppercase tracking-widest ml-1" data-i18n="status_in_progress">En cours</span>
+                                </div>
+                            </div>
+
+                            <!-- Page 3 : Actualités -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--gold)]/20">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-9 h-9 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-newspaper"></i></div>
+                                    <div>
+                                        <p class="text-sm font-bold text-white" data-i18n="stage3_title">3. Page Actualités & Événements</p>
+                                        <p class="text-[10px] text-gray-400"><span data-i18n="stage3_desc">Communiqués officiels, agenda des examens, blog campus</span> — <span class="text-purple-400 font-bold">60%</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 self-end sm:self-center">
+                                    <button onclick="openPreviewModal('actualites')" title="Prévisualiser la page" class="px-3 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 flex items-center justify-center gap-1.5 border border-blue-500/20 transition-colors text-[10px] font-bold uppercase tracking-wider">
+                                        <i class="fa-solid fa-eye text-xs"></i> <span data-i18n="btn_preview">Aperçu</span>
+                                    </button>
+                                    <button onclick="openStageUpdate(t('stage3_title'))" title="Demander une mise à jour" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-[var(--gold)] text-gray-300 hover:text-black flex items-center justify-center border border-white/10 transition-colors">
+                                        <i class="fa-solid fa-plus text-xs"></i>
+                                    </button>
+                                    <span class="px-2.5 py-1 rounded bg-purple-500/10 text-purple-400 text-[9px] font-bold uppercase tracking-widest ml-1" data-i18n="status_in_progress">En cours</span>
+                                </div>
+                            </div>
+
+                            <!-- Page 4 : Options & Pages (Verrouillée / Payante) -->
+                            <div id="stage-options" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)]/60 border border-dashed border-white/15">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-9 h-9 rounded-full bg-white/10 text-gray-400 flex items-center justify-center shrink-0 stage-icon"><i class="fa-solid fa-lock"></i></div>
+                                    <div>
+                                        <p class="text-sm font-bold text-gray-300 stage-title" data-i18n="stage4_title">4. Options & Pages (Facultés, Bibliothèque, Espace Étudiant)</p>
+                                        <p class="text-[10px] text-gray-500 stage-desc" data-i18n="stage4_desc">Fonctionnalité masquée — Débloquez pour lancer le développement & la mise à jour.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 self-end sm:self-center stage-actions">
+                                    <button onclick="payAndUnlockStage('stage-options', t('stage4_title'), 1200, 'options')" class="px-3.5 py-2 rounded-xl bg-[var(--gold)] text-black hover:bg-yellow-400 font-black text-[10px] uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,215,0,0.2)]">
+                                        <i class="fa-solid fa-unlock-keyhole"></i> <span data-i18n="btn_pay_unlock">Payer & Débloquer</span> ($1,200)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Page 5 : Système de Paiement (Verrouillée / Payante) -->
+                            <div id="stage-paiement" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)]/60 border border-dashed border-white/15">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-9 h-9 rounded-full bg-white/10 text-gray-400 flex items-center justify-center shrink-0 stage-icon"><i class="fa-solid fa-lock"></i></div>
+                                    <div>
+                                        <p class="text-sm font-bold text-gray-300 stage-title" data-i18n="stage5_title">5. Système de Paiement (Carte Bancaire & Mobile Money)</p>
+                                        <p class="text-[10px] text-gray-500 stage-desc" data-i18n="stage5_desc">Paiement des frais académiques via Visa/Mastercard, M-Pesa, Airtel & Orange Money.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 self-end sm:self-center stage-actions">
+                                    <button onclick="payAndUnlockStage('stage-paiement', t('stage5_title'), 1500, 'paiement')" class="px-3.5 py-2 rounded-xl bg-[var(--gold)] text-black hover:bg-yellow-400 font-black text-[10px] uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,215,0,0.2)]">
+                                        <i class="fa-solid fa-credit-card"></i> <span data-i18n="btn_pay_unlock">Payer & Débloquer</span> ($1,500)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Option : Proposer une autre page ou une mise à jour -->
+                        <div class="mt-4 p-4 rounded-2xl bg-[var(--gold)]/5 border border-dashed border-[var(--gold)]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[var(--gold)]/60 transition-all">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-[var(--gold)]/15 text-[var(--gold)] flex items-center justify-center shrink-0 border border-[var(--gold)]/30">
+                                    <i class="fa-solid fa-lightbulb"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-black text-white" data-i18n="propose_page_title">Proposer une autre page ou mise à jour</p>
+                                    <p class="text-[10px] text-gray-400" data-i18n="propose_page_desc">Un nouveau besoin ou une modification à apporter ? Envoyez votre idée à l'équipe.</p>
+                                </div>
+                            </div>
+                            <button onclick="openStageUpdate(t('propose_page_title'))" class="px-4 py-2.5 rounded-xl bg-[var(--gold)] text-black hover:bg-yellow-400 font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 shrink-0 shadow-[0_0_15px_rgba(255,215,0,0.2)] active:scale-95">
+                                <i class="fa-solid fa-plus"></i> <span data-i18n="btn_propose">Proposer</span>
+                            </button>
+                        </div>
+
+                        <!-- Zone de Téléchargement Final -->
+                        <div class="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 bg-black/30 p-5 rounded-2xl">
+                            <div class="flex items-center gap-3">
+                                <div id="finalDownloadIcon" class="w-10 h-10 rounded-xl bg-white/5 text-gray-400 flex items-center justify-center border border-white/10">
+                                    <i class="fa-solid fa-box-archive"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-black uppercase tracking-wider text-white" data-i18n="final_delivery_title">Livraison Finale du Projet</p>
+                                    <p id="finalDownloadHint" class="text-[10px] text-gray-400" data-i18n="final_delivery_hint">Le téléchargement complet sera disponible à 100% d'avancement.</p>
+                                </div>
+                            </div>
+                            <button id="btnFinalDownload" onclick="handleFinalDownload()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-white/10 text-gray-400 text-xs font-black uppercase tracking-widest border border-white/10 flex items-center justify-center gap-2 transition-all cursor-not-allowed">
+                                <i class="fa-solid fa-lock"></i> <span data-i18n="btn_download_final">Télécharger le Projet Final</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Équipe dédiée & Accès Rapide -->
+                    <div class="bg-[var(--bg-panel)] border border-white/5 rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-black uppercase tracking-widest text-white mb-6 pb-4 border-b border-white/10" data-i18n="team_title">Votre Équipe Baniki Labs</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4 p-3 rounded-2xl bg-[var(--bg-card)] border border-white/5">
+                                    <img src="https://ui-avatars.com/api/?name=Jimmy+Baniki&background=FFD700&color=000&bold=true" class="w-10 h-10 rounded-full border border-[var(--gold)]">
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="text-xs font-bold text-white truncate">Jimmy Baniki</h4>
+                                        <p class="text-[10px] text-[var(--gold)] truncate" data-i18n="team_director">Directeur de Projet</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 p-3 rounded-2xl bg-[var(--bg-card)] border border-white/5">
+                                    <img src="https://ui-avatars.com/api/?name=Marie+K&background=222&color=fff" class="w-10 h-10 rounded-full border border-gray-600">
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="text-xs font-bold text-white truncate">Marie K.</h4>
+                                        <p class="text-[10px] text-gray-400 truncate">Lead Dev Full-Stack</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 p-5 rounded-2xl bg-[var(--gold)]/10 border border-[var(--gold)]/20 text-center">
+                            <i class="fa-solid fa-wand-magic-sparkles text-2xl text-[var(--gold)] mb-2"></i>
+                            <h4 class="text-sm font-black text-white uppercase mb-1" data-i18n="cta_unlock_title">Activer les autres pages</h4>
+                            <p class="text-[11px] text-gray-400 mb-4" data-i18n="cta_unlock_desc">Débloquez les pages Options, Bibliothèque et le système de paiement Carte & Mobile Money.</p>
+                            <button onclick="switchView('modules')" class="w-full py-3 rounded-xl bg-[var(--gold)] text-black text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-colors" data-i18n="btn_view_modules">
+                                Voir les modules
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VUE : MES PROJETS -->
+            <div id="view-projets" class="view-section hidden max-w-[1600px] mx-auto space-y-8 animate-fade-in">
+                <div class="flex flex-col sm:flex-row justify-between items-center bg-[var(--bg-panel)] border border-white/5 rounded-3xl p-6 sm:p-8 gap-4">
+                    <div>
+                        <h3 class="text-lg font-black uppercase tracking-tight text-white flex items-center gap-2">
+                            <i class="fa-solid fa-rocket text-[var(--gold)]"></i> <span data-i18n="projects_page_title">Tous Mes Projets</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1" data-i18n="projects_page_sub">Créez de nouveaux projets ou consultez l'historique de vos réalisations.</p>
+                    </div>
+                    <button onclick="openModal('modalNewProject')" class="bg-[var(--gold)] text-black px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-transform shadow-[0_0_15px_rgba(255,215,0,0.2)] flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> <span data-i18n="btn_launch_project">Lancer un Projet</span>
+                    </button>
+                </div>
+
+                <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Projet 1 -->
+                    <div class="bg-[var(--bg-card)] border border-[var(--gold)]/30 rounded-3xl p-6 flex flex-col justify-between hover:border-[var(--gold)] transition-all">
+                        <div>
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 text-[9px] font-bold uppercase tracking-widest" data-i18n="cat_university">Site Universitaire</span>
+                                <span class="px-2.5 py-1 rounded bg-[var(--gold)]/10 text-[var(--gold)] text-[9px] font-bold uppercase tracking-widest" data-i18n="status_in_progress">En cours</span>
+                            </div>
+                            <h4 class="text-lg font-black text-white mb-2" data-i18n="main_project_title">Portail Web Universitaire Mlimani</h4>
+                            <p class="text-xs text-gray-400 mb-6" data-i18n="proj1_desc">Accueil, inscriptions en ligne, actualités du campus, facultés et paiement des frais académiques.</p>
+                            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2">
+                                <div class="h-full bg-[var(--gold)] rounded-full w-[65%]"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] font-bold">
+                                <span class="text-gray-400" data-i18n="progress">Progression</span>
+                                <span class="text-[var(--gold)]">65%</span>
+                            </div>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-white/10 flex justify-between items-center">
+                            <div>
+                                <p class="text-[9px] text-gray-500 uppercase font-bold" data-i18n="kpi_allocated_budget">Budget Alloué</p>
+                                <p class="text-sm font-black text-white">$6,500.00</p>
+                            </div>
+                            <button onclick="switchView('dashboard')" class="px-4 py-2 rounded-lg bg-white/5 hover:bg-[var(--gold)] hover:text-black text-[10px] font-bold uppercase tracking-widest text-white transition-colors" data-i18n="btn_track">
+                                Suivre
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VUE : DÉBLOQUER MODULES -->
+            <div id="view-modules" class="view-section hidden max-w-[1600px] mx-auto space-y-8 animate-fade-in">
+                <div class="bg-[var(--bg-panel)] border border-white/5 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div>
+                        <h3 class="text-lg font-black uppercase tracking-tight text-white flex items-center gap-2">
+                            <i class="fa-solid fa-lock-open text-[var(--gold)]"></i> <span data-i18n="modules_page_title">Débloquer des Pages & Fonctionnalités</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1"><span data-i18n="modules_page_sub">Ajoutez de nouvelles fonctionnalités à votre projet</span> <span class="text-white font-bold" data-i18n="main_project_title">Portail Web Universitaire Mlimani</span>.</p>
+                    </div>
+                    <div class="bg-[var(--bg-card)] px-5 py-3 rounded-2xl border border-white/10 text-right">
+                        <p class="text-[9px] uppercase tracking-widest text-gray-400 font-bold" data-i18n="available_balance_label">Solde disponible (Budget non engagé)</p>
+                        <p class="text-xl font-black text-green-400" id="availableBalanceDisplay">$3,000.00</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="modulesGrid">
+                    <!-- Module 1 -->
+                    <div class="bg-[var(--bg-card)] border border-green-500/30 rounded-3xl p-6 relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-green-500/10 text-green-400 flex items-center justify-center text-xl"><i class="fa-solid fa-globe"></i></div>
+                            <span class="px-3 py-1 rounded-full bg-green-500/10 text-green-400 text-[9px] font-black uppercase tracking-widest border border-green-500/20"><i class="fa-solid fa-check mr-1"></i> <span data-i18n="status_unlocked">Débloqué</span></span>
+                        </div>
+                        <h4 class="text-lg font-black text-white mb-2" data-i18n="mod1_title">Socle Principal (Accueil, Inscription, Actualités)</h4>
+                        <p class="text-xs text-gray-400 mb-6" data-i18n="mod1_desc">Vitrine universitaire, formulaire d'inscription étudiant et gestion des actualités du campus.</p>
+                        <div class="pt-4 border-t border-white/10 flex justify-between items-center">
+                            <span class="text-sm font-black text-gray-500 line-through">$3,500.00</span>
+                            <span class="text-[10px] text-green-400 font-bold uppercase tracking-widest" data-i18n="mod1_status">Inclus & Actif</span>
+                        </div>
+                    </div>
+
+                    <!-- Module 2 -->
+                    <div id="module-options" class="bg-[var(--bg-card)] border border-[var(--gold)]/20 rounded-3xl p-6 relative overflow-hidden hover:border-[var(--gold)]/50 transition-all">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-xl"><i class="fa-solid fa-layer-group"></i></div>
+                            <span class="status-badge px-3 py-1 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] text-[9px] font-black uppercase tracking-widest border border-[var(--gold)]/20"><i class="fa-solid fa-lock mr-1"></i> <span data-i18n="status_locked">Verrouillé</span></span>
+                        </div>
+                        <h4 class="text-lg font-black text-white mb-2" data-i18n="mod2_title">Options & Pages Campus</h4>
+                        <p class="text-xs text-gray-400 mb-6" data-i18n="mod2_desc">Pages dédiées aux facultés, bibliothèque numérique, emplois du temps et espace étudiant.</p>
+                        <div class="pt-4 border-t border-white/10 flex justify-between items-center">
+                            <span class="text-lg font-black text-white">$1,200.00</span>
+                            <button onclick="payAndUnlockStage('stage-options', t('mod2_title'), 1200, 'options')" class="action-btn px-4 py-2 rounded-xl bg-[var(--gold)] text-black text-[10px] font-black uppercase tracking-widest hover:bg-yellow-400 transition-colors" data-i18n="btn_pay_activate">Payer & Activer</button>
+                        </div>
+                    </div>
+
+                    <!-- Module 3 -->
+                    <div id="module-paiement" class="bg-[var(--bg-card)] border border-[var(--gold)]/20 rounded-3xl p-6 relative overflow-hidden hover:border-[var(--gold)]/50 transition-all">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center text-xl"><i class="fa-solid fa-credit-card"></i></div>
+                            <span class="status-badge px-3 py-1 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] text-[9px] font-black uppercase tracking-widest border border-[var(--gold)]/20"><i class="fa-solid fa-lock mr-1"></i> <span data-i18n="status_locked">Verrouillé</span></span>
+                        </div>
+                        <h4 class="text-lg font-black text-white mb-2" data-i18n="mod3_title">Paiement Carte & Mobile Money</h4>
+                        <p class="text-xs text-gray-400 mb-6" data-i18n="mod3_desc">Intégration Visa/Mastercard, M-Pesa, Airtel Money et Orange Money pour les frais académiques.</p>
+                        <div class="pt-4 border-t border-white/10 flex justify-between items-center">
+                            <span class="text-lg font-black text-white">$1,500.00</span>
+                            <button onclick="payAndUnlockStage('stage-paiement', t('mod3_title'), 1500, 'paiement')" class="action-btn px-4 py-2 rounded-xl bg-[var(--gold)] text-black text-[10px] font-black uppercase tracking-widest hover:bg-yellow-400 transition-colors" data-i18n="btn_pay_activate">Payer & Activer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VUE : CHAT ÉQUIPE -->
+            <div id="view-chat" class="view-section hidden max-w-[1600px] mx-auto h-[calc(100vh-140px)] flex flex-col animate-fade-in">
+                <div class="flex-1 bg-[var(--bg-panel)] border border-white/5 rounded-3xl flex flex-col overflow-hidden">
+                    <div class="p-5 border-b border-white/10 flex items-center justify-between bg-black/20">
+                        <div class="flex items-center gap-3">
+                            <div class="relative">
+                                <img src="https://ui-avatars.com/api/?name=Jimmy+Baniki&background=FFD700&color=000&bold=true" class="w-10 h-10 rounded-full border border-[var(--gold)]">
+                                <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-[var(--bg-panel)] rounded-full"></span>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-black text-white uppercase" data-i18n="chat_header_title">Équipe Projet — Baniki Labs</h3>
+                                <p class="text-[10px] text-green-400 font-bold" data-i18n="chat_header_sub">Jimmy Baniki & Marie K. en ligne</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="chatMessages" class="flex-1 p-5 overflow-y-auto space-y-4 no-scrollbar">
+                        <div class="flex items-start gap-3 max-w-lg">
+                            <img src="https://ui-avatars.com/api/?name=Marie+K&background=222&color=fff" class="w-8 h-8 rounded-full border border-gray-600 shrink-0">
+                            <div class="bg-[var(--bg-card)] border border-white/5 rounded-2xl rounded-tl-none p-4">
+                                <p class="text-[10px] text-[var(--gold)] font-bold mb-1">Marie K. • Lead Dev</p>
+                                <p class="text-xs text-gray-200 leading-relaxed" data-i18n="chat_msg_1">Bonjour ! La page d'Accueil du site universitaire est terminée et disponible en Aperçu. Les pages Inscription et Actualités avancent très bien.</p>
+                                <span class="text-[9px] text-gray-500 mt-2 block">10:15</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start justify-end gap-3 ml-auto max-w-lg">
+                            <div class="bg-[var(--gold)] text-black rounded-2xl rounded-tr-none p-4">
+                                <p class="text-xs font-medium leading-relaxed" data-i18n="chat_msg_2">Parfait ! Je vais prévisualiser les pages et débloquer le module de paiement très bientôt.</p>
+                                <span class="text-[9px] text-black/60 font-bold mt-2 block text-right">10:22</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form onsubmit="sendChatMessage(event)" class="p-4 border-t border-white/10 bg-black/20 flex items-center gap-3">
+                        <input type="text" id="chatInput" required data-i18n-placeholder="chat_placeholder" placeholder="Écrivez un message à votre équipe..." class="flex-1 bg-[var(--bg-card)] border border-white/10 text-white text-sm rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                        <button type="submit" class="bg-[var(--gold)] text-black w-12 h-12 rounded-xl flex items-center justify-center hover:bg-yellow-400 transition-colors shrink-0">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VUE : BUDGET & FACTURES -->
+            <div id="view-budget" class="view-section hidden max-w-[1600px] mx-auto space-y-8 animate-fade-in">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div class="bg-[var(--bg-panel)] border border-[var(--gold)]/20 rounded-3xl p-6">
+                        <p class="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1" data-i18n="budget_total_label">Budget Total Alloué</p>
+                        <h3 class="text-3xl font-black text-white" id="budgetPageTotal">$6,500.00</h3>
+                        <button onclick="openModal('modalAddBudget')" class="mt-4 w-full py-2.5 rounded-xl bg-[var(--gold)] text-black text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-colors" data-i18n="btn_add_funds">+ Ajouter des fonds</button>
+                    </div>
+                    <div class="bg-[var(--bg-panel)] border border-white/5 rounded-3xl p-6">
+                        <p class="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1" data-i18n="kpi_spent_budget">Budget Engagé</p>
+                        <h3 class="text-3xl font-black text-blue-400" id="budgetPageSpent">$3,500.00</h3>
+                        <p class="text-[11px] text-gray-500 mt-4" data-i18n="budget_spent_note">Affecté aux pages actives et en cours.</p>
+                    </div>
+                    <div class="bg-[var(--bg-panel)] border border-green-500/20 rounded-3xl p-6">
+                        <p class="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1" data-i18n="budget_remaining_label">Reste Disponible</p>
+                        <h3 class="text-3xl font-black text-green-400" id="budgetPageAvailable">$3,000.00</h3>
+                        <p class="text-[11px] text-gray-500 mt-4" data-i18n="budget_remaining_note">Prêt pour débloquer les autres pages.</p>
+                    </div>
+                </div>
+
+                <div class="bg-[var(--bg-panel)] border border-white/5 rounded-3xl p-6 sm:p-8 overflow-hidden">
+                    <h3 class="text-lg font-black uppercase tracking-tight text-white mb-6 pb-4 border-b border-white/10" data-i18n="tx_history_title">Historique des Allocations & Dépenses</h3>
+                    <div class="overflow-x-auto no-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-[10px] uppercase tracking-widest text-gray-400 border-b border-white/10">
+                                    <th class="py-3 pl-4 font-bold" data-i18n="tx_col_date">Date</th>
+                                    <th class="py-3 font-bold" data-i18n="tx_col_desc">Description</th>
+                                    <th class="py-3 font-bold" data-i18n="tx_col_type">Type</th>
+                                    <th class="py-3 font-bold text-right pr-4" data-i18n="tx_col_amount">Montant ($)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionsList" class="text-sm text-gray-300">
+                                <tr class="border-b border-white/5 hover:bg-white/5">
+                                    <td class="py-4 pl-4 font-mono text-xs">10/10/2026</td>
+                                    <td class="py-4 font-bold text-white" data-i18n="tx_init">Allocation initiale - Portail Universitaire</td>
+                                    <td class="py-4"><span class="px-2 py-1 rounded bg-green-500/10 text-green-400 text-[9px] font-bold uppercase" data-i18n="tx_type_credit">Crédit Budget</span></td>
+                                    <td class="py-4 text-right pr-4 font-mono text-green-400 font-bold">+$6,500.00</td>
+                                </tr>
+                                <tr class="border-b border-white/5 hover:bg-white/5">
+                                    <td class="py-4 pl-4 font-mono text-xs">12/10/2026</td>
+                                    <td class="py-4 font-bold text-white" data-i18n="tx_core">Socle : Accueil, Inscription & Actualités</td>
+                                    <td class="py-4"><span class="px-2 py-1 rounded bg-blue-500/10 text-blue-400 text-[9px] font-bold uppercase" data-i18n="tx_type_module">Module Débloqué</span></td>
+                                    <td class="py-4 text-right pr-4 font-mono text-red-400 font-bold">-$3,500.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VUE : PARAMÈTRES -->
+            <div id="view-params" class="view-section hidden max-w-[1600px] mx-auto space-y-6 sm:space-y-8 animate-fade-in">
+                <div class="max-w-xl bg-[var(--bg-panel)] border border-white/5 rounded-3xl p-6 sm:p-8">
+                    <h3 class="text-sm font-black uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-4 flex items-center gap-2"><i class="fa-solid fa-eye text-[var(--gold)]"></i> <span data-i18n="appearance_title">Luminosité & Confort Visuel</span></h3>
+                    <div class="space-y-3">
+                        <label class="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-card)] border border-white/5 cursor-pointer hover:border-[var(--gold)]/30 transition-colors">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-lg bg-zinc-950 flex items-center justify-center border border-gray-700"><i class="fa-solid fa-moon text-[var(--gold)]"></i></div>
+                                <div>
+                                    <p class="text-sm font-bold text-white" data-i18n="theme_dark_title">Noir (Par défaut)</p>
+                                    <p class="text-[10px] text-gray-400" data-i18n="theme_dark_desc">Classique Baniki Labs</p>
+                                </div>
+                            </div>
+                            <input type="radio" name="theme" value="dark" checked onchange="toggleTheme('dark')" class="w-4 h-4 accent-[var(--gold)]">
+                        </label>
+                        <label class="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-card)] border border-white/5 cursor-pointer hover:border-[var(--gold)]/30 transition-colors">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-lg bg-zinc-600 flex items-center justify-center border border-zinc-400"><i class="fa-solid fa-circle-half-stroke text-white"></i></div>
+                                <div>
+                                    <p class="text-sm font-bold text-white" data-i18n="theme_gray">Gris</p>
+                                    <p class="text-[10px] text-gray-400" data-i18n="theme_gray_desc">Contraste doux et neutre</p>
+                                </div>
+                            </div>
+                            <input type="radio" name="theme" value="gray" onchange="toggleTheme('gray')" class="w-4 h-4 accent-[var(--gold)]">
+                        </label>
+                        <label class="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-card)] border border-white/5 cursor-pointer hover:border-[var(--gold)]/30 transition-colors">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center border border-amber-300"><i class="fa-solid fa-eye text-amber-700"></i></div>
+                                <div>
+                                    <p class="text-sm font-bold text-white" data-i18n="theme_eye">Œil-Confort</p>
+                                    <p class="text-[10px] text-gray-400" data-i18n="theme_eye_desc">Filtre chaud anti-fatigue visuelle</p>
+                                </div>
+                            </div>
+                            <input type="radio" name="theme" value="eye-comfort" onchange="toggleTheme('eye-comfort')" class="w-4 h-4 accent-[var(--gold)]">
+                        </label>
+                        <label class="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-card)] border border-white/5 cursor-pointer hover:border-[var(--gold)]/30 transition-colors">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center border border-gray-300"><i class="fa-solid fa-sun text-yellow-500"></i></div>
+                                <div>
+                                    <p class="text-sm font-bold text-white" data-i18n="theme_light">Clair</p>
+                                    <p class="text-[10px] text-gray-400" data-i18n="theme_light_desc">Luminosité maximale de jour</p>
+                                </div>
+                            </div>
+                            <input type="radio" name="theme" value="light" onchange="toggleTheme('light')" class="w-4 h-4 accent-[var(--gold)]">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modales -->
+    <div id="modalOverlay" class="modal-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] items-center justify-center p-4">
+
+        <!-- Modal: Login -->
+        <div id="modalLogin" class="modal-content hidden w-full max-w-md bg-[var(--bg-panel)] border border-blue-500/30 rounded-3xl p-8 relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20"><i class="fa-solid fa-right-to-bracket"></i></div>
+                <h3 class="text-xl font-black uppercase tracking-tight text-white" data-i18n="login">Login</h3>
+            </div>
+            <form onsubmit="handleAuthSubmit(event, 'login')" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">Email</label>
+                    <input type="email" required placeholder="client@univ-mlimani.edu" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-blue-400">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_password">Mot de passe</label>
+                    <input type="password" required placeholder="••••••••" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-blue-400">
+                </div>
+                <button type="submit" class="w-full mt-2 bg-blue-500 hover:bg-blue-400 text-white py-3.5 rounded-xl font-black uppercase text-xs tracking-widest transition-colors" data-i18n="login">Login</button>
+                <p class="text-center text-xs text-gray-400 mt-3"><span data-i18n="no_account_yet">Pas encore de compte ?</span> <a href="projet.html" class="text-[var(--gold)] font-bold hover:underline" data-i18n="create_account">Create Account</a></p>
+            </form>
+        </div>
+
+        <!-- Modal: Create Account -->
+        <div id="modalRegister" class="modal-content hidden w-full max-w-md bg-[var(--bg-panel)] border border-[var(--gold)]/30 rounded-3xl p-8 relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-[var(--gold)]/10 text-[var(--gold)] flex items-center justify-center border border-[var(--gold)]/20"><i class="fa-solid fa-user-plus"></i></div>
+                <h3 class="text-xl font-black uppercase tracking-tight text-white" data-i18n="create_account">Create Account</h3>
+            </div>
+            <form onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_org">Nom / Organisation</label>
+                    <input type="text" required placeholder="Université Mlimani" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">Email</label>
+                    <input type="email" required placeholder="contact@univ-mlimani.edu" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_password">Mot de passe</label>
+                    <input type="password" required placeholder="••••••••" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                </div>
+                <button type="submit" class="w-full mt-2 bg-[var(--gold)] hover:bg-yellow-400 text-black py-3.5 rounded-xl font-black uppercase text-xs tracking-widest transition-colors" data-i18n="create_account">Create Account</button>
+                <p class="text-center text-xs text-gray-400 mt-3"><span data-i18n="already_account">Déjà inscrit ?</span> <button type="button" onclick="openModal('modalLogin')" class="text-blue-400 font-bold hover:underline" data-i18n="login">Login</button></p>
+            </form>
+        </div>
+        
+        <!-- Modal: Nouveau Projet -->
+        <div id="modalNewProject" class="modal-content hidden w-full max-w-lg bg-[var(--bg-panel)] border border-[var(--gold)]/30 rounded-3xl p-8 relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-[var(--gold)]/10 text-[var(--gold)] flex items-center justify-center border border-[var(--gold)]/20"><i class="fa-solid fa-rocket"></i></div>
+                <h3 class="text-xl font-black uppercase tracking-tight text-white" data-i18n="modal_new_proj_title">Lancer un Nouveau Projet</h3>
+            </div>
+            
+            <form onsubmit="handleCreateProject(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_proj_name">Nom du projet</label>
+                    <input type="text" id="newProjName" required data-i18n-placeholder="ph_proj_name" placeholder="Ex: Application de Livraison..." class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_category">Catégorie</label>
+                        <select id="newProjCat" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                            <option value="Site Universitaire" data-i18n="cat_university">Site Universitaire</option>
+                            <option value="Web Dev">Web Dev</option>
+                            <option value="Mobile App">Mobile App</option>
+                            <option value="E-commerce">E-commerce</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_init_budget">Budget Initial ($)</label>
+                        <input type="number" id="newProjBudget" required min="500" placeholder="2000" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_desc">Description / Objectifs</label>
+                    <textarea id="newProjDesc" rows="3" data-i18n-placeholder="ph_proj_desc" placeholder="Décrivez brièvement vos besoins..." class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]"></textarea>
+                </div>
+                <button type="submit" class="w-full mt-4 bg-[var(--gold)] text-black py-4 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-yellow-400 transition-colors" data-i18n="btn_create_proj">Créer mon projet</button>
+            </form>
+        </div>
+
+        <!-- Modal: Allouer plus de budget -->
+        <div id="modalAddBudget" class="modal-content hidden w-full max-w-md bg-[var(--bg-panel)] border border-green-500/30 rounded-3xl p-8 relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-green-500/10 text-green-400 flex items-center justify-center border border-green-500/20"><i class="fa-solid fa-wallet"></i></div>
+                <h3 class="text-xl font-black uppercase tracking-tight text-white" data-i18n="modal_add_budget_title">Allouer du Budget</h3>
+            </div>
+            
+            <form onsubmit="handleAddBudget(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_amount_usd">Montant à ajouter ($ USD)</label>
+                    <input type="number" id="addBudgetAmount" required min="100" step="50" value="1000" class="w-full bg-[var(--bg-card)] border border-white/10 text-white text-xl font-black rounded-xl px-4 py-3 outline-none focus:border-green-400">
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="document.getElementById('addBudgetAmount').value=500" class="flex-1 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-white">+$500</button>
+                    <button type="button" onclick="document.getElementById('addBudgetAmount').value=1000" class="flex-1 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-white">+$1,000</button>
+                    <button type="button" onclick="document.getElementById('addBudgetAmount').value=2500" class="flex-1 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-white">+$2,500</button>
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_payment_method">Méthode de financement</label>
+                    <select class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-green-400">
+                        <option>Mobile Money (M-Pesa / Airtel / Orange)</option>
+                        <option>Carte Visa / Mastercard</option>
+                        <option>Virement Bancaire (Equity BCDC)</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full mt-4 bg-green-500 text-black py-4 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-green-400 transition-colors" data-i18n="btn_confirm_alloc">Confirmer l'allocation</button>
+            </form>
+        </div>
+
+        <!-- Modal: Prévisualisation -->
+        <div id="modalPreview" class="modal-content hidden w-full max-w-3xl bg-[var(--bg-panel)] border border-blue-500/30 rounded-3xl overflow-hidden relative shadow-[0_0_50px_rgba(0,0,0,0.9)]">
+            <div class="bg-black/60 border-b border-white/10 px-5 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                    <span id="previewUrlBar" class="ml-3 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] font-mono text-gray-300">https://univ-mlimani.edu/</span>
+                </div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="previewContent" class="p-6 bg-slate-950 text-white max-h-[70vh] overflow-y-auto"></div>
+            <div class="px-6 py-4 bg-black/40 border-t border-white/10 flex justify-between items-center">
+                <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest"><i class="fa-solid fa-circle-info text-blue-400 mr-1"></i> <span data-i18n="preview_only">Mode Prévisualisation Uniquement</span></span>
+                <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-white/10 text-white text-xs font-bold uppercase tracking-widest hover:bg-white/20 transition-colors" data-i18n="btn_close_preview">Fermer l'aperçu</button>
+            </div>
+        </div>
+
+        <!-- Modal: Mise à jour / Instructions -->
+        <div id="modalStageUpdate" class="modal-content hidden w-full max-w-lg bg-[var(--bg-panel)] border border-[var(--gold)]/30 rounded-3xl p-8 relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-[var(--gold)]/10 text-[var(--gold)] flex items-center justify-center border border-[var(--gold)]/20"><i class="fa-solid fa-pen-to-square"></i></div>
+                <div>
+                    <h3 class="text-lg font-black uppercase tracking-tight text-white" data-i18n="modal_update_title">Mise à jour / Instructions</h3>
+                    <p id="suStageTitle" class="text-[10px] text-[var(--gold)] font-bold uppercase tracking-widest">---</p>
+                </div>
+            </div>
+            <form onsubmit="handleStageUpdateSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2" data-i18n="label_new_instr">Vos nouvelles instructions</label>
+                    <textarea id="suInstructions" required rows="4" data-i18n-placeholder="ph_instr" placeholder="Décrivez les modifications ou ajouts souhaités pour cette page..." class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-[var(--gold)]"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-[var(--gold)] text-black py-3.5 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-yellow-400 transition-colors" data-i18n="btn_send_instr">
+                    Envoyer les instructions
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Conteneur Notifications Toast -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-[200] space-y-3 pointer-events-none"></div>
+
+    <script>
+        let currentLang = 'fr';
+        let currentView = 'dashboard';
+
+        // État global du portail
+        let state = {
+            totalBudget: 6500,
+            spentBudget: 3500,
+            lockedModules: 2,
+            progress: 65,
+            unlockedPages: {
+                options: false,
+                paiement: false
+            }
+        };
+
+        // Dictionnaire complet FR / EN / SW
+        const i18n = {
+            fr: {
+                client_portal: "Espace Client",
+                nav_my_space: "Mon Espace",
+                overview: "Vue d'ensemble",
+                nav_projects: "Mes Projets",
+                nav_modules: "Débloquer Modules",
+                nav_finance_support: "Finances & Support",
+                nav_chat: "Chat Équipe",
+                nav_budget: "Budget & Factures",
+                nav_settings: "Paramètres",
+                client_premium: "Client Premium",
+                demo_mode: "Mode Démo",
+                header_subtitle: "Suivez l'évolution du portail universitaire et prévisualisez chaque page.",
+                login: "Login",
+                create_account: "Create Account",
+                add_budget: "Allouer Budget",
+                new_project: "Nouveau Projet",
+                kpi_on_track: "En bonne voie",
+                kpi_global_progress: "Progression Globale",
+                kpi_add_btn: "+ Allouer",
+                kpi_allocated_budget: "Budget Alloué",
+                kpi_spent_budget: "Budget Engagé",
+                kpi_pages_modules: "Pages & Modules",
+                kpi_unlock_all: "Tout débloquer",
+                kpi_to_unlock_suffix: "À débloquer",
+                main_project_badge: "Projet Actif Principal — Modèle Universitaire",
+                main_project_title: "Portail Web Universitaire Mlimani",
+                estimated_delivery: "Livraison estimée :",
+                increase_budget: "Augmenter Budget",
+                dev_progress_label: "Avancement global du développement",
+                pages_systems_title: "Pages & Systèmes du Site Universitaire",
+                stage1_title: "1. Page d'Accueil & Présentation",
+                stage1_desc: "Bannière interactive, chiffres clés, mot du recteur",
+                stage2_title: "2. Page Inscription & Admissions",
+                stage2_desc: "Formulaire étudiant, upload de diplômes, choix de faculté",
+                stage3_title: "3. Page Actualités & Événements",
+                stage3_desc: "Communiqués officiels, agenda des examens, blog campus",
+                stage4_title: "4. Options & Pages (Facultés, Bibliothèque, Espace Étudiant)",
+                stage4_desc: "Fonctionnalité masquée — Débloquez pour lancer le développement & la mise à jour.",
+                stage5_title: "5. Système de Paiement (Carte Bancaire & Mobile Money)",
+                stage5_desc: "Paiement des frais académiques via Visa/Mastercard, M-Pesa, Airtel & Orange Money.",
+                btn_preview: "Aperçu",
+                btn_pay_unlock: "Payer & Débloquer",
+                btn_pay_activate: "Payer & Activer",
+                status_done: "Terminé",
+                status_in_progress: "En cours",
+                status_unlocked: "Débloqué",
+                status_locked: "Verrouillé",
+                final_delivery_title: "Livraison Finale du Projet",
+                final_delivery_hint: "Le téléchargement complet sera disponible à 100% d'avancement.",
+                final_delivery_ready: "Félicitations ! Le développement est à 100%. Vous pouvez télécharger les fichiers complets.",
+                btn_download_final: "Télécharger le Projet Final",
+                team_title: "Votre Équipe Baniki Labs",
+                team_director: "Directeur de Projet",
+                cta_unlock_title: "Activer les autres pages",
+                cta_unlock_desc: "Débloquez les pages Options, Bibliothèque et le système de paiement Carte & Mobile Money.",
+                btn_view_modules: "Voir les modules",
+                projects_page_title: "Tous Mes Projets",
+                projects_page_sub: "Créez de nouveaux projets ou consultez l'historique de vos réalisations.",
+                btn_launch_project: "Lancer un Projet",
+                cat_university: "Site Universitaire",
+                proj1_desc: "Accueil, inscriptions en ligne, actualités du campus, facultés et paiement des frais académiques.",
+                progress: "Progression",
+                btn_track: "Suivre",
+                modules_page_title: "Débloquer des Pages & Fonctionnalités",
+                modules_page_sub: "Ajoutez de nouvelles fonctionnalités à votre projet",
+                available_balance_label: "Solde disponible (Budget non engagé)",
+                mod1_title: "Socle Principal (Accueil, Inscription, Actualités)",
+                mod1_desc: "Vitrine universitaire, formulaire d'inscription étudiant et gestion des actualités du campus.",
+                mod1_status: "Inclus & Actif",
+                mod2_title: "Options & Pages Campus",
+                mod2_desc: "Pages dédiées aux facultés, bibliothèque numérique, emplois du temps et espace étudiant.",
+                mod3_title: "Paiement Carte & Mobile Money",
+                mod3_desc: "Intégration Visa/Mastercard, M-Pesa, Airtel Money et Orange Money pour les frais académiques.",
+                chat_header_title: "Équipe Projet — Baniki Labs",
+                chat_header_sub: "Jimmy Baniki & Marie K. en ligne",
+                chat_msg_1: "Bonjour ! La page d'Accueil du site universitaire est terminée et disponible en Aperçu. Les pages Inscription et Actualités avancent très bien.",
+                chat_msg_2: "Parfait ! Je vais prévisualiser les pages et débloquer le module de paiement très bientôt.",
+                chat_placeholder: "Écrivez un message à votre équipe...",
+                budget_total_label: "Budget Total Alloué",
+                btn_add_funds: "+ Ajouter des fonds",
+                budget_spent_note: "Affecté aux pages actives et en cours.",
+                budget_remaining_label: "Reste Disponible",
+                budget_remaining_note: "Prêt pour débloquer les autres pages.",
+                tx_history_title: "Historique des Allocations & Dépenses",
+                tx_col_date: "Date",
+                tx_col_desc: "Description",
+                tx_col_type: "Type",
+                tx_col_amount: "Montant ($)",
+                tx_init: "Allocation initiale - Portail Universitaire",
+                tx_core: "Socle : Accueil, Inscription & Actualités",
+                tx_type_credit: "Crédit Budget",
+                tx_type_module: "Module Débloqué",
+                appearance_title: "Luminosité & Confort Visuel",
+                theme_dark: "Noir",
+                theme_dark_title: "Noir (Par défaut)",
+                theme_dark_desc: "Classique Baniki Labs",
+                theme_gray: "Gris",
+                theme_gray_desc: "Contraste doux et neutre",
+                theme_eye: "Œil-Confort",
+                theme_eye_desc: "Filtre chaud anti-fatigue visuelle",
+                theme_light: "Clair",
+                theme_light_desc: "Luminosité maximale de jour",
+                label_password: "Mot de passe",
+                label_org: "Nom / Organisation",
+                no_account_yet: "Pas encore de compte ?",
+                already_account: "Déjà inscrit ?",
+                modal_new_proj_title: "Lancer un Nouveau Projet",
+                label_proj_name: "Nom du projet",
+                ph_proj_name: "Ex: Application de Livraison...",
+                label_category: "Catégorie",
+                label_init_budget: "Budget Initial ($)",
+                label_desc: "Description / Objectifs",
+                ph_proj_desc: "Décrivez brièvement vos besoins...",
+                btn_create_proj: "Créer mon projet",
+                modal_add_budget_title: "Allouer du Budget",
+                label_amount_usd: "Montant à ajouter ($ USD)",
+                label_payment_method: "Méthode de financement",
+                btn_confirm_alloc: "Confirmer l'allocation",
+                preview_only: "Mode Prévisualisation Uniquement",
+                btn_close_preview: "Fermer l'aperçu",
+                modal_update_title: "Mise à jour / Instructions",
+                label_new_instr: "Vos nouvelles instructions",
+                ph_instr: "Décrivez les modifications ou ajouts souhaités pour cette page...",
+                btn_send_instr: "Envoyer les instructions",
+                toast_logout: "Déconnexion simulée avec succès",
+                toast_login_ok: "Connexion réussie (Mode Démo) !",
+                toast_reg_ok: "Compte créé avec succès (Mode Démo) !",
+                toast_lang: "Langue changée : ",
+                propose_page_title: "Proposer une autre page ou mise à jour",
+                propose_page_desc: "Un nouveau besoin ou une modification à apporter ? Envoyez votre idée à l'équipe.",
+                btn_propose: "Proposer"
+            },
+            en: {
+                client_portal: "Client Portal",
+                nav_my_space: "My Space",
+                overview: "Overview",
+                nav_projects: "My Projects",
+                nav_modules: "Unlock Modules",
+                nav_finance_support: "Finance & Support",
+                nav_chat: "Team Chat",
+                nav_budget: "Budget & Invoices",
+                nav_settings: "Settings",
+                client_premium: "Premium Client",
+                demo_mode: "Demo Mode",
+                header_subtitle: "Track university portal progress and preview each page live.",
+                login: "Login",
+                create_account: "Create Account",
+                add_budget: "Add Budget",
+                new_project: "New Project",
+                kpi_on_track: "On track",
+                kpi_global_progress: "Overall Progress",
+                kpi_add_btn: "+ Add Funds",
+                kpi_allocated_budget: "Allocated Budget",
+                kpi_spent_budget: "Spent Budget",
+                kpi_pages_modules: "Pages & Modules",
+                kpi_unlock_all: "Unlock All",
+                kpi_to_unlock_suffix: "To unlock",
+                main_project_badge: "Main Active Project — University Template",
+                main_project_title: "Mlimani University Web Portal",
+                estimated_delivery: "Estimated delivery:",
+                increase_budget: "Increase Budget",
+                dev_progress_label: "Overall development progress",
+                pages_systems_title: "University Website Pages & Systems",
+                stage1_title: "1. Home & Presentation Page",
+                stage1_desc: "Interactive banner, key metrics, rector's welcome",
+                stage2_title: "2. Registration & Admissions Page",
+                stage2_desc: "Student form, diploma upload, faculty selection",
+                stage3_title: "3. News & Events Page",
+                stage3_desc: "Official notices, exam calendar, campus blog",
+                stage4_title: "4. Options & Pages (Faculties, Library, Student Space)",
+                stage4_desc: "Hidden feature — Unlock to start development & updates.",
+                stage5_title: "5. Payment System (Bank Card & Mobile Money)",
+                stage5_desc: "Tuition payment via Visa/Mastercard, M-Pesa, Airtel & Orange Money.",
+                btn_preview: "Preview",
+                btn_pay_unlock: "Pay & Unlock",
+                btn_pay_activate: "Pay & Activate",
+                status_done: "Completed",
+                status_in_progress: "In Progress",
+                status_unlocked: "Unlocked",
+                status_locked: "Locked",
+                final_delivery_title: "Final Project Delivery",
+                final_delivery_hint: "Full download will be available at 100% progress.",
+                final_delivery_ready: "Congratulations! Development is at 100%. You can download the complete files.",
+                btn_download_final: "Download Final Project",
+                team_title: "Your Baniki Labs Team",
+                team_director: "Project Director",
+                cta_unlock_title: "Activate Other Pages",
+                cta_unlock_desc: "Unlock Options, Library pages, and the Card & Mobile Money payment system.",
+                btn_view_modules: "View Modules",
+                projects_page_title: "All My Projects",
+                projects_page_sub: "Create new projects or view your project history.",
+                btn_launch_project: "Launch a Project",
+                cat_university: "University Website",
+                proj1_desc: "Home, online registration, campus news, faculties and tuition fee payments.",
+                progress: "Progress",
+                btn_track: "Track",
+                modules_page_title: "Unlock Pages & Features",
+                modules_page_sub: "Add new features to your project",
+                available_balance_label: "Available balance (Uncommitted budget)",
+                mod1_title: "Core Foundation (Home, Registration, News)",
+                mod1_desc: "University showcase, student registration form and campus news management.",
+                mod1_status: "Included & Active",
+                mod2_title: "Campus Options & Pages",
+                mod2_desc: "Dedicated pages for faculties, digital library, schedules and student space.",
+                mod3_title: "Card & Mobile Money Payment",
+                mod3_desc: "Visa/Mastercard, M-Pesa, Airtel Money and Orange Money integration for tuition.",
+                chat_header_title: "Project Team — Baniki Labs",
+                chat_header_sub: "Jimmy Baniki & Marie K. online",
+                chat_msg_1: "Hello! The Home page of the university site is complete and ready in Preview. Registration and News are progressing well.",
+                chat_msg_2: "Great! I will preview the pages and unlock the payment module very soon.",
+                chat_placeholder: "Write a message to your team...",
+                budget_total_label: "Total Allocated Budget",
+                btn_add_funds: "+ Add Funds",
+                budget_spent_note: "Assigned to active and ongoing pages.",
+                budget_remaining_label: "Remaining Balance",
+                budget_remaining_note: "Ready to unlock other pages.",
+                tx_history_title: "Allocation & Expense History",
+                tx_col_date: "Date",
+                tx_col_desc: "Description",
+                tx_col_type: "Type",
+                tx_col_amount: "Amount ($)",
+                tx_init: "Initial allocation - University Portal",
+                tx_core: "Core: Home, Registration & News",
+                tx_type_credit: "Budget Credit",
+                tx_type_module: "Module Unlocked",
+                appearance_title: "Brightness & Eye Comfort",
+                theme_dark: "Dark",
+                theme_dark_title: "Dark (Default)",
+                theme_dark_desc: "Baniki Labs Classic",
+                theme_gray: "Gray",
+                theme_gray_desc: "Soft neutral contrast",
+                theme_eye: "Eye-Comfort",
+                theme_eye_desc: "Warm anti-fatigue filter",
+                theme_light: "Light",
+                theme_light_desc: "Maximum daylight brightness",
+                label_password: "Password",
+                label_org: "Name / Organization",
+                no_account_yet: "Don't have an account?",
+                already_account: "Already registered?",
+                modal_new_proj_title: "Launch a New Project",
+                label_proj_name: "Project Name",
+                ph_proj_name: "Ex: Delivery Mobile App...",
+                label_category: "Category",
+                label_init_budget: "Initial Budget ($)",
+                label_desc: "Description / Goals",
+                ph_proj_desc: "Briefly describe your needs...",
+                btn_create_proj: "Create my project",
+                modal_add_budget_title: "Allocate Budget",
+                label_amount_usd: "Amount to add ($ USD)",
+                label_payment_method: "Funding Method",
+                btn_confirm_alloc: "Confirm Allocation",
+                preview_only: "Preview Mode Only",
+                btn_close_preview: "Close Preview",
+                modal_update_title: "Update / Instructions",
+                label_new_instr: "Your new instructions",
+                ph_instr: "Describe desired changes or additions for this page...",
+                btn_send_instr: "Send Instructions",
+                toast_logout: "Simulated logout successful",
+                toast_login_ok: "Login successful (Demo Mode)!",
+                toast_reg_ok: "Account created successfully (Demo Mode)!",
+                toast_lang: "Language changed: ",
+                propose_page_title: "Propose another page or update",
+                propose_page_desc: "Have a new requirement or modification? Send your idea to the team.",
+                btn_propose: "Propose"
+            },
+            sw: {
+                client_portal: "Lango la Mteja",
+                nav_my_space: "Eneo Langu",
+                overview: "Muhtasari",
+                nav_projects: "Miradi Yangu",
+                nav_modules: "Fungua Moduli",
+                nav_finance_support: "Fedha & Msaada",
+                nav_chat: "Mazungumzo",
+                nav_budget: "Bajeti & Ankara",
+                nav_settings: "Mipangilio",
+                client_premium: "Mteja Premium",
+                demo_mode: "Hali ya Demo",
+                header_subtitle: "Fuatilia maendeleo ya tovuti ya chuo kikuu na uone hakikisho la kila ukurasa.",
+                login: "Ingia",
+                create_account: "Fungua Akaunti",
+                add_budget: "Ongeza Bajeti",
+                new_project: "Mradi Mpya",
+                kpi_on_track: "Inaenda vizuri",
+                kpi_global_progress: "Maendeleo Yote",
+                kpi_add_btn: "+ Ongeza",
+                kpi_allocated_budget: "Bajeti Iliyotengwa",
+                kpi_spent_budget: "Bajeti Iliyotumika",
+                kpi_pages_modules: "Kurasa & Moduli",
+                kpi_unlock_all: "Fungua Zote",
+                kpi_to_unlock_suffix: "Za kufungua",
+                main_project_badge: "Mradi Mkuu — Kiolezo cha Chuo Kikuu",
+                main_project_title: "Tovuti ya Chuo Kikuu Mlimani",
+                estimated_delivery: "Makadirio ya kukabidhi:",
+                increase_budget: "Ongeza Bajeti",
+                dev_progress_label: "Maendeleo ya uundaji kwa ujumla",
+                pages_systems_title: "Kurasa & Mifumo ya Tovuti ya Chuo Kikuu",
+                stage1_title: "1. Ukurasa wa Mwanzo & Utambulisho",
+                stage1_desc: "Bango shirikishi, takwimu muhimu, neno la mkuu wa chuo",
+                stage2_title: "2. Ukurasa wa Usajili & Udahili",
+                stage2_desc: "Fomu ya mwanafunzi, kupakia vyeti, kuchagua kitivo",
+                stage3_title: "3. Ukurasa wa Habari & Matukio",
+                stage3_desc: "Matangazo rasmi, ratiba ya mitihani, blogu ya chuo",
+                stage4_title: "4. Chaguo & Kurasa (Vitivo, Maktaba, Eneo la Mwanafunzi)",
+                stage4_desc: "Kipengele kilichofichwa — Fungua kuanza uundaji na sasisho.",
+                stage5_title: "5. Mfumo wa Malipo (Kadi & Mobile Money)",
+                stage5_desc: "Malipo ya ada kupitia Visa/Mastercard, M-Pesa, Airtel & Orange Money.",
+                btn_preview: "Hakikisho",
+                btn_pay_unlock: "Lipa & Fungua",
+                btn_pay_activate: "Lipa & Washa",
+                status_done: "Imekamilika",
+                status_in_progress: "Inaendelea",
+                status_unlocked: "Imefunguliwa",
+                status_locked: "Imefungwa",
+                final_delivery_title: "Ukabidhi wa Mwisho wa Mradi",
+                final_delivery_hint: "Upakuaji kamili utapatikana ikifikia 100%.",
+                final_delivery_ready: "Hongera! Uundaji umefika 100%. Unaweza kupakua faili kamili.",
+                btn_download_final: "Pakua Mradi wa Mwisho",
+                team_title: "Timu Yako ya Baniki Labs",
+                team_director: "Mkurugenzi wa Mradi",
+                cta_unlock_title: "Washa Kurasa Nyingine",
+                cta_unlock_desc: "Fungua kurasa za Chaguo, Maktaba na mfumo wa malipo ya Kadi & Mobile Money.",
+                btn_view_modules: "Ona moduli",
+                projects_page_title: "Miradi Yangu Yote",
+                projects_page_sub: "Anzisha miradi mipya au angalia historia ya miradi yako.",
+                btn_launch_project: "Anzisha Mradi",
+                cat_university: "Tovuti ya Chuo Kikuu",
+                proj1_desc: "Ukurasa wa mwanzo, usajili mtandaoni, habari za chuo, vitivo na malipo ya ada.",
+                progress: "Maendeleo",
+                btn_track: "Fuatilia",
+                modules_page_title: "Fungua Kurasa & Vipengele",
+                modules_page_sub: "Ongeza vipengele vipya kwenye mradi wako",
+                available_balance_label: "Salio lililopo (Bajeti isiyotumika)",
+                mod1_title: "Msingi Mkuu (Mwanzo, Usajili, Habari)",
+                mod1_desc: "Onyesho la chuo kikuu, fomu ya usajili wa mwanafunzi na usimamizi wa habari.",
+                mod1_status: "Imejumuishwa & Inafanya kazi",
+                mod2_title: "Chaguo & Kurasa za Chuo",
+                mod2_desc: "Kurasa maalum za vitivo, maktaba ya kidijitali, ratiba na eneo la mwanafunzi.",
+                mod3_title: "Malipo ya Kadi & Mobile Money",
+                mod3_desc: "Muunganisho wa Visa/Mastercard, M-Pesa, Airtel Money na Orange Money kwa ada.",
+                chat_header_title: "Timu ya Mradi — Baniki Labs",
+                chat_header_sub: "Jimmy Baniki & Marie K. wapo hewani",
+                chat_msg_1: "Habari! Ukurasa wa Mwanzo wa tovuti ya chuo umekamilika na unapatikana kwenye Hakikisho. Usajili na Habari zinaendelea vizuri.",
+                chat_msg_2: "Vizuri sana! Nitaangalia hakikisho la kurasa na kufungua moduli ya malipo hivi karibuni.",
+                chat_placeholder: "Andika ujumbe kwa timu yako...",
+                budget_total_label: "Jumla ya Bajeti Iliyotengwa",
+                btn_add_funds: "+ Ongeza fedha",
+                budget_spent_note: "Imetumika kwenye kurasa zinazoendelea.",
+                budget_remaining_label: "Salio Linalobaki",
+                budget_remaining_note: "Tayari kufungua kurasa nyingine.",
+                tx_history_title: "Historia ya Bajeti & Matumizi",
+                tx_col_date: "Tarehe",
+                tx_col_desc: "Maelezo",
+                tx_col_type: "Aina",
+                tx_col_amount: "Kiasi ($)",
+                tx_init: "Bajeti ya awali - Tovuti ya Chuo Kikuu",
+                tx_core: "Msingi: Mwanzo, Usajili & Habari",
+                tx_type_credit: "Ongezeko la Bajeti",
+                tx_type_module: "Moduli Imefunguliwa",
+                appearance_title: "Mwanga & Faraja ya Macho",
+                theme_dark: "Giza",
+                theme_dark_title: "Giza (Chaguo-msingi)",
+                theme_dark_desc: "Mtindo wa Baniki Labs",
+                theme_gray: "Kijivu",
+                theme_gray_desc: "Tofauti laini na tulivu",
+                theme_eye: "Faraja ya Macho",
+                theme_eye_desc: "Kichujio cha joto cha kupunguza uchovu",
+                theme_light: "Mwangaza",
+                theme_light_desc: "Mwangaza wa juu wa mchana",
+                label_password: "Nenosiri",
+                label_org: "Jina / Shirika",
+                no_account_yet: "Huna akaunti bado?",
+                already_account: "Tayari umejisajili?",
+                modal_new_proj_title: "Anzisha Mradi Mpya",
+                label_proj_name: "Jina la mradi",
+                ph_proj_name: "Mf: App ya Usafirishaji...",
+                label_category: "Kategoria",
+                label_init_budget: "Bajeti ya Awali ($)",
+                label_desc: "Maelezo / Malengo",
+                ph_proj_desc: "Eleza kwa ufupi mahitaji yako...",
+                btn_create_proj: "Unda mradi wangu",
+                modal_add_budget_title: "Tenga Bajeti",
+                label_amount_usd: "Kiasi cha kuongeza ($ USD)",
+                label_payment_method: "Njia ya malipo",
+                btn_confirm_alloc: "Thibitisha bajeti",
+                preview_only: "Hali ya Hakikisho Pekee",
+                btn_close_preview: "Funga hakikisho",
+                modal_update_title: "Sasisho / Maelekezo",
+                label_new_instr: "Maelekezo yako mapya",
+                ph_instr: "Eleza mabadiliko au nyongeza unazotaka kwa ukurasa huu...",
+                btn_send_instr: "Tuma maelekezo",
+                toast_logout: "Umetoka kwenye mfumo (Demo)",
+                toast_login_ok: "Umeingia kikamilifu (Hali ya Demo)!",
+                toast_reg_ok: "Akaunti imefunguliwa kikamilifu (Hali ya Demo)!",
+                toast_lang: "Lugha imebadilishwa: ",
+                propose_page_title: "Pendekeza ukurasa mwingine au sasisho",
+                propose_page_desc: "Una hitaji jipya au mabadiliko? Tuma wazo lako kwa timu.",
+                btn_propose: "Pendekeza"
+            }
+        };
+
+        function t(key) {
+            return (i18n[currentLang] && i18n[currentLang][key]) || (i18n.fr[key] || key);
+        }
+
+        function changeLanguage(lang) {
+            currentLang = i18n[lang] ? lang : 'fr';
+            document.documentElement.lang = currentLang;
+
+            // Traduire tous les éléments [data-i18n]
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
+            });
+
+            // Traduire les placeholders [data-i18n-placeholder]
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (i18n[currentLang][key]) el.setAttribute('placeholder', i18n[currentLang][key]);
+            });
+
+            // Mettre à jour les titres dynamiques du header et les compteurs
+            updateHeaderForView(currentView);
+            updateFinancialUI();
+
+            // Mettre à jour le libellé du thème actif
+            const label = document.getElementById('eyeComfortLabel');
+            if (label) {
+                const map = { dark: 'theme_dark', gray: 'theme_gray', 'eye-comfort': 'theme_eye', light: 'theme_light' };
+                label.textContent = t(map[themeOrder[currentThemeIndex]]);
+            }
+
+            showToast(`${t('toast_lang')}${currentLang.toUpperCase()}`, 'info');
+        }
+
+        function updateHeaderForView(viewName) {
+            const titles = {
+                dashboard: [`<i class="fa-solid fa-chart-line text-[var(--gold)]"></i> ${t('overview')}`, t('header_subtitle')],
+                projets: [`<i class="fa-solid fa-rocket text-[var(--gold)]"></i> ${t('nav_projects')}`, t('projects_page_sub')],
+                modules: [`<i class="fa-solid fa-lock-open text-[var(--gold)]"></i> ${t('nav_modules')}`, t('cta_unlock_desc')],
+                chat: [`<i class="fa-solid fa-comments text-[var(--gold)]"></i> ${t('nav_chat')}`, t('chat_header_sub')],
+                budget: [`<i class="fa-solid fa-wallet text-[var(--gold)]"></i> ${t('nav_budget')}`, t('budget_remaining_note')],
+                params: [`<i class="fa-solid fa-gear text-[var(--gold)]"></i> ${t('nav_settings')}`, t('appearance_title')]
+            };
+            if (titles[viewName]) {
+                document.getElementById('headerTitle').innerHTML = titles[viewName][0];
+                document.getElementById('headerSubtitle').textContent = titles[viewName][1];
+            }
+        }
+
+        function updateFinancialUI() {
+            const available = state.totalBudget - state.spentBudget;
+            const spentPercent = state.totalBudget > 0 ? Math.round((state.spentBudget / state.totalBudget) * 100) : 0;
+
+            document.getElementById('kpiTotalBudget').innerHTML = `$${state.totalBudget.toLocaleString('en-US')}<span class="text-sm text-gray-500 font-normal">.00</span>`;
+            document.getElementById('kpiSpentBudget').innerHTML = `$${state.spentBudget.toLocaleString('en-US')}<span class="text-sm text-gray-500 font-normal">.00</span>`;
+            document.getElementById('kpiSpentPercent').textContent = `${spentPercent}%`;
+            document.getElementById('kpiLockedCount').textContent = `${state.lockedModules} ${t('kpi_to_unlock_suffix')}`;
+            document.getElementById('sidebarLockedBadge').textContent = state.lockedModules;
+            
+            document.getElementById('availableBalanceDisplay').textContent = `$${available.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            document.getElementById('budgetPageTotal').textContent = `$${state.totalBudget.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            document.getElementById('budgetPageSpent').textContent = `$${state.spentBudget.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            document.getElementById('budgetPageAvailable').textContent = `$${available.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+
+            document.getElementById('kpiGlobalProgress').innerHTML = `${state.progress}<span class="text-lg text-gray-500 font-bold">%</span>`;
+            document.getElementById('mainProgressLabel').textContent = `${state.progress}%`;
+            document.getElementById('mainProgressBar').style.width = `${state.progress}%`;
+
+            const btnDl = document.getElementById('btnFinalDownload');
+            const hintDl = document.getElementById('finalDownloadHint');
+            const iconDl = document.getElementById('finalDownloadIcon');
+            if (state.progress >= 100) {
+                btnDl.className = "w-full sm:w-auto px-6 py-3 rounded-xl bg-green-500 hover:bg-green-400 text-black text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(34,197,94,0.4)] cursor-pointer";
+                btnDl.innerHTML = `<i class="fa-solid fa-download"></i> ${t('btn_download_final')} (.ZIP)`;
+                hintDl.textContent = t('final_delivery_ready');
+                hintDl.className = "text-[10px] text-green-400 font-bold";
+                iconDl.className = "w-10 h-10 rounded-xl bg-green-500/20 text-green-400 flex items-center justify-center border border-green-500/30";
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'success' 
+                ? 'bg-green-500 text-black' 
+                : type === 'error' 
+                ? 'bg-red-500 text-white' 
+                : 'bg-[var(--gold)] text-black';
+            
+            toast.className = `pointer-events-auto px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-xs uppercase tracking-wider flex items-center gap-3 animate-fade-in ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'} text-base"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.4s ease';
+                setTimeout(() => toast.remove(), 400);
+            }, 3500);
+        }
+
+        function payAndUnlockStage(stageId, title, cost, pageKey) {
+            if (state.unlockedPages[pageKey]) return;
+
+            const available = state.totalBudget - state.spentBudget;
+            if (available < cost) {
+                showToast(`Budget insuffisant ($${cost} requis).`, 'error');
+                openModal('modalAddBudget');
+                return;
+            }
+
+            state.spentBudget += cost;
+            state.lockedModules = Math.max(0, state.lockedModules - 1);
+            state.unlockedPages[pageKey] = true;
+            state.progress = Math.min(100, state.progress + (pageKey === 'options' ? 17 : 18));
+            updateFinancialUI();
+
+            const stageEl = document.getElementById(stageId);
+            if (stageEl) {
+                stageEl.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)] border border-green-500/20 animate-fade-in";
+                stageEl.querySelector('.stage-icon').className = "w-9 h-9 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center shrink-0 stage-icon";
+                stageEl.querySelector('.stage-icon').innerHTML = `<i class="fa-solid ${pageKey === 'paiement' ? 'fa-credit-card' : 'fa-layer-group'}"></i>`;
+                stageEl.querySelector('.stage-title').className = "text-sm font-bold text-white stage-title";
+                stageEl.querySelector('.stage-desc').className = "text-[10px] text-green-400 stage-desc";
+                stageEl.querySelector('.stage-desc').textContent = `${t('status_unlocked')} — 100%`;
+                stageEl.querySelector('.stage-actions').innerHTML = `
+                    <button onclick="openPreviewModal('${pageKey}')" class="px-3 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 flex items-center justify-center gap-1.5 border border-blue-500/20 transition-colors text-[10px] font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-eye text-xs"></i> ${t('btn_preview')}
+                    </button>
+                    <button onclick="openStageUpdate('${title}')" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-[var(--gold)] text-gray-300 hover:text-black flex items-center justify-center border border-white/10 transition-colors">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                    <span class="px-2.5 py-1 rounded bg-green-500/10 text-green-400 text-[9px] font-bold uppercase tracking-widest ml-1">${t('status_done')}</span>
+                `;
+            }
+
+            const modCard = document.getElementById('module-' + pageKey);
+            if (modCard) {
+                modCard.classList.remove('border-[var(--gold)]/20', 'hover:border-[var(--gold)]/50');
+                modCard.classList.add('border-green-500/30');
+                const badge = modCard.querySelector('.status-badge');
+                if (badge) {
+                    badge.className = 'status-badge px-3 py-1 rounded-full bg-green-500/10 text-green-400 text-[9px] font-black uppercase tracking-widest border border-green-500/20';
+                    badge.innerHTML = `<i class="fa-solid fa-check mr-1"></i> ${t('status_unlocked')}`;
+                }
+                const btn = modCard.querySelector('.action-btn');
+                if (btn) btn.outerHTML = `<span class="text-[10px] text-green-400 font-bold uppercase tracking-widest">${t('status_unlocked')}</span>`;
+            }
+
+            const today = new Date().toLocaleDateString('fr-FR');
+            const row = `
+                <tr class="border-b border-white/5 hover:bg-white/5 animate-fade-in">
+                    <td class="py-4 pl-4 font-mono text-xs">${today}</td>
+                    <td class="py-4 font-bold text-white">${title}</td>
+                    <td class="py-4"><span class="px-2 py-1 rounded bg-blue-500/10 text-blue-400 text-[9px] font-bold uppercase">${t('tx_type_module')}</span></td>
+                    <td class="py-4 text-right pr-4 font-mono text-red-400 font-bold">-$${cost.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                </tr>
+            `;
+            document.getElementById('transactionsList').insertAdjacentHTML('afterbegin', row);
+            showToast(`"${title}" — ${t('status_unlocked')}!`, 'success');
+        }
+
+        function handleFinalDownload() {
+            if (state.progress < 100) {
+                showToast(t('final_delivery_hint'), 'info');
+                return;
+            }
+            showToast('Univ_Mlimani_Final.zip', 'success');
+        }
+
+        function openPreviewModal(pageKey) {
+            const urlBar = document.getElementById('previewUrlBar');
+            const content = document.getElementById('previewContent');
+            const previews = {
+                accueil: {
+                    url: 'https://univ-mlimani.edu/accueil',
+                    html: `
+                        <div class="space-y-6">
+                            <div class="bg-gradient-to-r from-blue-900 to-indigo-900 p-8 rounded-2xl border border-blue-500/30">
+                                <span class="text-[10px] font-black uppercase tracking-widest text-[var(--gold)]">Mlimani University</span>
+                                <h2 class="text-2xl sm:text-3xl font-black mt-2">${t('main_project_title')}</h2>
+                                <p class="text-xs text-blue-100 mt-2 max-w-xl">${t('stage1_desc')}</p>
+                            </div>
+                        </div>
+                    `
+                },
+                inscription: {
+                    url: 'https://univ-mlimani.edu/inscription',
+                    html: `
+                        <div class="max-w-lg mx-auto bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+                            <h3 class="text-lg font-black uppercase text-[var(--gold)]"><i class="fa-solid fa-user-graduate mr-2"></i> ${t('stage2_title')}</h3>
+                            <p class="text-xs text-gray-300">${t('stage2_desc')}</p>
+                        </div>
+                    `
+                },
+                actualites: {
+                    url: 'https://univ-mlimani.edu/actualites',
+                    html: `
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-black uppercase">${t('stage3_title')}</h3>
+                            <p class="text-xs text-gray-300">${t('stage3_desc')}</p>
+                        </div>
+                    `
+                },
+                options: {
+                    url: 'https://univ-mlimani.edu/campus-options',
+                    html: `
+                        <div class="p-6 bg-white/5 rounded-2xl border border-blue-500/20">
+                            <h4 class="text-lg font-black">${t('mod2_title')}</h4>
+                            <p class="text-xs text-gray-300 mt-2">${t('mod2_desc')}</p>
+                        </div>
+                    `
+                },
+                paiement: {
+                    url: 'https://univ-mlimani.edu/paiement',
+                    html: `
+                        <div class="p-6 bg-white/5 rounded-2xl border border-green-500/20">
+                            <h4 class="text-lg font-black text-green-400">${t('mod3_title')}</h4>
+                            <p class="text-xs text-gray-300 mt-2">${t('mod3_desc')}</p>
+                        </div>
+                    `
+                }
+            };
+            const data = previews[pageKey];
+            if (!data) return;
+            urlBar.textContent = data.url;
+            content.innerHTML = data.html;
+            openModal('modalPreview');
+        }
+
+        function handleAddBudget(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('addBudgetAmount').value);
+            if (!amount || amount <= 0) return;
+
+            state.totalBudget += amount;
+            updateFinancialUI();
+
+            const today = new Date().toLocaleDateString('fr-FR');
+            const row = `
+                <tr class="border-b border-white/5 hover:bg-white/5 animate-fade-in">
+                    <td class="py-4 pl-4 font-mono text-xs">${today}</td>
+                    <td class="py-4 font-bold text-white">${t('add_budget')}</td>
+                    <td class="py-4"><span class="px-2 py-1 rounded bg-green-500/10 text-green-400 text-[9px] font-bold uppercase">${t('tx_type_credit')}</span></td>
+                    <td class="py-4 text-right pr-4 font-mono text-green-400 font-bold">+$${amount.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                </tr>
+            `;
+            document.getElementById('transactionsList').insertAdjacentHTML('afterbegin', row);
+            closeModal();
+            showToast(`+$${amount.toLocaleString('en-US')} !`, 'success');
+        }
+
+        function handleCreateProject(e) {
+            e.preventDefault();
+            const name = document.getElementById('newProjName').value.trim();
+            const cat = document.getElementById('newProjCat').value;
+            const budget = parseFloat(document.getElementById('newProjBudget').value) || 0;
+            const desc = document.getElementById('newProjDesc').value.trim() || '...';
+
+            const cardHtml = `
+                <div class="bg-[var(--bg-card)] border border-white/10 rounded-3xl p-6 flex flex-col justify-between hover:border-[var(--gold)]/40 transition-all animate-fade-in">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 text-[9px] font-bold uppercase tracking-widest">${cat}</span>
+                            <span class="px-2.5 py-1 rounded bg-yellow-500/10 text-yellow-400 text-[9px] font-bold uppercase tracking-widest">${t('status_in_progress')}</span>
+                        </div>
+                        <h4 class="text-lg font-black text-white mb-2">${name}</h4>
+                        <p class="text-xs text-gray-400 mb-6">${desc}</p>
+                        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2">
+                            <div class="h-full bg-blue-400 rounded-full w-[5%]"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] font-bold">
+                            <span class="text-gray-400">${t('progress')}</span>
+                            <span class="text-blue-400">5%</span>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-white/10 flex justify-between items-center">
+                        <div>
+                            <p class="text-[9px] text-gray-500 uppercase font-bold">${t('kpi_allocated_budget')}</p>
+                            <p class="text-sm font-black text-white">$${budget.toLocaleString('en-US', {minimumFractionDigits: 2})}</p>
+                        </div>
+                        <button onclick="switchView('dashboard')" class="px-4 py-2 rounded-lg bg-white/5 hover:bg-[var(--gold)] hover:text-black text-[10px] font-bold uppercase tracking-widest text-white transition-colors">
+                            ${t('btn_track')}
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('projectsGrid').insertAdjacentHTML('afterbegin', cardHtml);
+            closeModal();
+            switchView('projets');
+            showToast(`${name} ✓`, 'success');
+        }
+
+        function switchView(viewName) {
+            currentView = viewName;
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('animate-fade-in');
+            });
+
+            const targetView = document.getElementById('view-' + viewName);
+            if (targetView) {
+                targetView.classList.remove('hidden');
+                void targetView.offsetWidth;
+                targetView.classList.add('animate-fade-in');
+            }
+
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-[var(--gold)]', 'text-black', 'shadow-[0_0_15px_rgba(255,215,0,0.2)]', 'active-nav');
+                el.classList.add('text-gray-400');
+                const icon = el.querySelector('i');
+                if(icon) { icon.classList.remove('text-black'); icon.classList.add('group-hover:text-[var(--gold)]'); }
+            });
+
+            const activeLink = document.getElementById('nav-' + viewName);
+            if (activeLink) {
+                activeLink.classList.remove('text-gray-400');
+                activeLink.classList.add('bg-[var(--gold)]', 'text-black', 'shadow-[0_0_15px_rgba(255,215,0,0.2)]', 'active-nav');
+                const activeIcon = activeLink.querySelector('i');
+                if(activeIcon) { activeIcon.classList.remove('group-hover:text-[var(--gold)]'); activeIcon.classList.add('text-black'); }
+            }
+
+            updateHeaderForView(viewName);
+
+            if(window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        }
+
+        function openModal(modalId) {
+            document.querySelectorAll('.modal-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(modalId);
+            if(target) {
+                target.classList.remove('hidden');
+                document.getElementById('modalOverlay').classList.add('active');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            document.querySelectorAll('.modal-content form').forEach(f => f.reset());
+        }
+
+        document.getElementById('modalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        const themeOrder = ['dark', 'gray', 'eye-comfort', 'light'];
+        let currentThemeIndex = 0;
+
+        function toggleTheme(themeType) {
+            document.body.classList.remove('light-mode', 'gray-mode', 'eye-comfort-mode');
+            const icon = document.getElementById('eyeComfortIcon');
+            const label = document.getElementById('eyeComfortLabel');
+
+            if (themeType === 'light') {
+                document.body.classList.add('light-mode');
+                if (icon) icon.className = 'fa-solid fa-sun text-yellow-500';
+                if (label) label.textContent = t('theme_light');
+            } else if (themeType === 'gray') {
+                document.body.classList.add('gray-mode');
+                if (icon) icon.className = 'fa-solid fa-circle-half-stroke text-gray-200';
+                if (label) label.textContent = t('theme_gray');
+            } else if (themeType === 'eye-comfort') {
+                document.body.classList.add('eye-comfort-mode');
+                if (icon) icon.className = 'fa-solid fa-eye text-amber-700';
+                if (label) label.textContent = t('theme_eye');
+            } else {
+                if (icon) icon.className = 'fa-solid fa-moon text-[var(--gold)]';
+                if (label) label.textContent = t('theme_dark');
+            }
+
+            const radio = document.querySelector(`input[name="theme"][value="${themeType}"]`);
+            if (radio) radio.checked = true;
+            currentThemeIndex = themeOrder.indexOf(themeType) !== -1 ? themeOrder.indexOf(themeType) : 0;
+        }
+
+        function cycleBrightnessTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themeOrder.length;
+            const nextTheme = themeOrder[currentThemeIndex];
+            toggleTheme(nextTheme);
+            const map = { dark: 'theme_dark', gray: 'theme_gray', 'eye-comfort': 'theme_eye', light: 'theme_light' };
+            showToast(t(map[nextTheme]), 'info');
+        }
+
+        function setScreenBrightness(value) {
+            const val = parseInt(value, 10) || 100;
+            const isEyeComfort = document.body.classList.contains('eye-comfort-mode');
+            document.body.style.filter = isEyeComfort
+                ? `sepia(0.18) brightness(${val / 100})`
+                : `brightness(${val / 100})`;
+            const label = document.getElementById('brightnessValue');
+            if (label) label.textContent = `${val}%`;
+        }
+
+        function handleAuthSubmit(e, type) {
+            e.preventDefault();
+            closeModal();
+            if (type === 'register') {
+                window.location.href = 'projet.html';
+                return;
+            }
+            showToast(t('toast_login_ok'), 'success');
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('liveClock').textContent = 
+                `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+            document.getElementById('liveDate').textContent = now.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        function openStageUpdate(stageTitle) {
+            document.getElementById('suStageTitle').textContent = stageTitle;
+            openModal('modalStageUpdate');
+        }
+
+        function handleStageUpdateSubmit(e) {
+            e.preventDefault();
+            const stageTitle = document.getElementById('suStageTitle').textContent;
+            const text = document.getElementById('suInstructions').value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const msgHtml = `
+                <div class="flex items-start justify-end gap-3 ml-auto max-w-lg animate-fade-in">
+                    <div class="bg-[var(--gold)] text-black rounded-2xl rounded-tr-none p-4">
+                        <p class="text-[9px] font-black uppercase tracking-widest mb-1 opacity-70">${stageTitle}</p>
+                        <p class="text-xs font-medium leading-relaxed">${text}</p>
+                        <span class="text-[9px] text-black/60 font-bold mt-2 block text-right">${time}</span>
+                    </div>
+                </div>
+            `;
+            document.getElementById('chatMessages').insertAdjacentHTML('beforeend', msgHtml);
+            closeModal();
+            showToast('✓', 'success');
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const container = document.getElementById('chatMessages');
+            const msgHtml = `
+                <div class="flex items-start justify-end gap-3 ml-auto max-w-lg animate-fade-in">
+                    <div class="bg-[var(--gold)] text-black rounded-2xl rounded-tr-none p-4">
+                        <p class="text-xs font-medium leading-relaxed">${text}</p>
+                        <span class="text-[9px] text-black/60 font-bold mt-2 block text-right">${time}</span>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', msgHtml);
+            container.scrollTop = container.scrollHeight;
+            input.value = '';
+        }
+    </script>
+</body>
+</html>
