@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Lancer un Projet - BANIKI LABS | Devis & Soumission</title>
+
+    <!-- Scripts et Styles externes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
+
+        :root {
+            --gold: #FFD700;
+            --gold-soft: rgba(255, 215, 0, 0.15);
+            --bg-dark: #050505;
+            --bg-panel: #111111;
+            --bg-card: #181818;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* Barre de défilement personnalisée */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 215, 0, 0.25); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+        .glass-panel {
+            background: rgba(17, 17, 17, 0.82);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        /* Effet brillance pour les boutons CTA */
+        @keyframes shimmer {
+            0% { transform: translateX(-120%) skewX(-20deg); }
+            100% { transform: translateX(220%) skewX(-20deg); }
+        }
+        .btn-cta-auth {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-cta-auth::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 40%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+            transform: translateX(-120%) skewX(-20deg);
+        }
+        .btn-cta-auth:hover::after {
+            animation: shimmer 0.85s ease-out;
+        }
+
+        /* Thèmes visuels (identiques au modèle) */
+        body.light-mode {
+            --bg-dark: #f0f2f5;
+            --bg-panel: #ffffff;
+            --bg-card: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+        body.light-mode .glass-panel { background: rgba(255, 255, 255, 0.92); border-color: rgba(0,0,0,0.08); }
+        body.light-mode .text-white { color: #0f172a; }
+        body.light-mode .text-gray-400 { color: #64748b; }
+        body.light-mode .text-gray-300 { color: #475569; }
+        body.light-mode .border-white\/5, body.light-mode .border-white\/10 { border-color: rgba(0,0,0,0.08); }
+        body.light-mode .bg-white\/5 { background-color: rgba(0,0,0,0.04); }
+        body.light-mode input, body.light-mode select, body.light-mode textarea { color: #0f172a; background-color: #f8fafc; border-color: rgba(0,0,0,0.15); }
+        body.light-mode .bg-black\/40, body.light-mode .bg-black\/50 { background-color: rgba(255,255,255,0.8); }
+
+        body.gray-mode {
+            --bg-dark: #27272a;
+            --bg-panel: #3f3f46;
+            --bg-card: #52525b;
+            --text-main: #f4f4f5;
+            --text-muted: #d4d4d8;
+        }
+        body.gray-mode .glass-panel { background: rgba(63, 63, 70, 0.9); border-color: rgba(255,255,255,0.1); }
+
+        body.eye-comfort-mode {
+            --bg-dark: #f4ecd8;
+            --bg-panel: #fdf6e3;
+            --bg-card: #eee8d5;
+            --text-main: #3b3228;
+            --text-muted: #6e6254;
+            filter: sepia(0.18) brightness(0.96);
+        }
+        body.eye-comfort-mode .glass-panel { background: rgba(253, 246, 227, 0.92); border-color: rgba(59, 50, 40, 0.12); }
+        body.eye-comfort-mode .text-white { color: #3b3228; }
+        body.eye-comfort-mode .text-gray-400, body.eye-comfort-mode .text-gray-300 { color: #6e6254; }
+        body.eye-comfort-mode input, body.eye-comfort-mode select, body.eye-comfort-mode textarea { color: #3b3228; background-color: #fdf6e3; border-color: rgba(59, 50, 40, 0.2); }
+
+        /* État sélectionné pour les puces de services/pages */
+        .service-chip.selected {
+            background-color: var(--gold);
+            color: #000000;
+            border-color: var(--gold);
+            box-shadow: 0 0 18px rgba(255, 215, 0, 0.28);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[var(--gold)] selection:text-black relative">
+
+    <!-- Effets lumineux en arrière-plan -->
+    <div class="fixed top-[-20%] left-[-10%] w-[700px] h-[700px] bg-[var(--gold)]/6 rounded-full blur-[150px] pointer-events-none -z-10"></div>
+    <div class="fixed bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[150px] pointer-events-none -z-10"></div>
+
+    <!-- Header Supérieur -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-white/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <a href="espace_client.html" class="flex items-center gap-3.5 group">
+                <div class="w-11 h-11 bg-[var(--gold)] flex items-center justify-center rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)] group-hover:shadow-[0_0_30px_rgba(255,215,0,0.5)] transition-all">
+                    <span class="text-black font-black text-lg tracking-tighter">BL</span>
+                </div>
+                <div>
+                    <span class="font-black text-lg tracking-tight uppercase text-white block leading-none">Baniki <span class="text-[var(--gold)]">Labs</span></span>
+                    <span class="text-[9px] text-[var(--gold)] font-bold uppercase tracking-[0.28em]">Soumission Projet</span>
+                </div>
+            </a>
+
+            <!-- Contrôles à droite -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <!-- Bouton Thème / Confort -->
+                <button onclick="cycleBrightnessTheme()" title="Changer le thème (Noir / Gris / Œil-Confort / Clair)" class="flex items-center gap-2 bg-white/5 border border-white/10 text-white px-3 py-2 rounded-xl font-black uppercase text-[10px] tracking-widest hover:border-[var(--gold)]/50 transition-all">
+                    <i id="eyeComfortIcon" class="fa-solid fa-moon text-[var(--gold)]"></i>
+                    <span id="eyeComfortLabel" class="hidden sm:inline">Noir</span>
+                </button>
+
+                <!-- Lien retour vers l'Espace Client -->
+                <a href="espace_client.html" class="flex items-center gap-2 bg-white/5 border border-white/10 hover:border-[var(--gold)]/50 text-white px-4 py-2 rounded-xl font-black uppercase text-[10px] tracking-widest transition-all">
+                    <i class="fa-solid fa-arrow-left text-[var(--gold)]"></i>
+                    <span class="hidden sm:inline">Espace Client</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-10">
+
+        <!-- En-tête Hero -->
+        <section class="text-center max-w-3xl mx-auto animate-fade-in">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] border border-[var(--gold)]/30 text-[10px] font-black uppercase tracking-[0.25em] mb-4">
+                <i class="fa-solid fa-rocket"></i> Nouveau Projet Sur-Mesure
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white leading-tight">
+                Démarrez votre projet avec <span class="text-[var(--gold)]">Baniki Labs</span>
+            </h1>
+            <p class="text-sm sm:text-base text-gray-400 mt-4 leading-relaxed">
+                Remplissez les détails de votre projet, sélectionnez les pages ou services souhaités, puis envoyez votre demande en un clic via <strong class="text-white">WhatsApp</strong>, <strong class="text-white">Gmail</strong> ou <strong class="text-white">Appel direct</strong>.
+            </p>
+        </section>
+
+        <!-- Grille Principale : Formulaire + Récapitulatif / Actions -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-start">
+
+            <!-- Colonne Formulaire (2/3) -->
+            <form id="projectForm" onsubmit="submitViaWhatsApp(event)" class="lg:col-span-2 bg-[var(--bg-panel)] border border-[var(--gold)]/20 rounded-3xl p-6 sm:p-8 space-y-7 shadow-[0_20px_60px_rgba(0,0,0,0.45)] animate-fade-in">
+
+                <!-- 1. Informations du projet -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 pb-3 border-b border-white/10">
+                        <div class="w-8 h-8 rounded-lg bg-[var(--gold)]/15 text-[var(--gold)] flex items-center justify-center font-black text-xs border border-[var(--gold)]/30">1</div>
+                        <h2 class="text-sm font-black uppercase tracking-widest text-white">Identité du Projet</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label for="projectName" class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
+                                Nom du projet <span class="text-[var(--gold)]">*</span>
+                            </label>
+                            <input type="text" id="projectName" required placeholder="Ex: Portail Université Mlimani, Boutique E-commerce..." oninput="updateSummary()" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3.5 text-sm outline-none focus:border-[var(--gold)] transition-colors">
+                        </div>
+
+                        <div>
+                            <label for="clientName" class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
+                                Votre nom / Organisation
+                            </label>
+                            <input type="text" id="clientName" placeholder="Ex: Jean Dupont / Société X" oninput="updateSummary()" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3.5 text-sm outline-none focus:border-[var(--gold)] transition-colors">
+                        </div>
+
+                        <div>
+                            <label for="clientPhone" class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
+                                Votre numéro / WhatsApp
+                            </label>
+                            <input type="tel" id="clientPhone" placeholder="Ex: +255 7XX XXX XXX" oninput="updateSummary()" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3.5 text-sm outline-none focus:border-[var(--gold)] transition-colors">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Pages ou Services souhaités -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 pb-3 border-b border-white/10">
+                        <div class="w-8 h-8 rounded-lg bg-[var(--gold)]/15 text-[var(--gold)] flex items-center justify-center font-black text-xs border border-[var(--gold)]/30">2</div>
+                        <h2 class="text-sm font-black uppercase tracking-widest text-white">Pages ou Services à inclure</h2>
+                    </div>
+
+                    <p class="text-xs text-gray-400">Cliquez sur les pages ou fonctionnalités que vous souhaitez proposer dans votre projet :</p>
+
+                    <div id="servicesGrid" class="flex flex-wrap gap-2.5">
+                        <button type="button" onclick="toggleService(this)" data-service="Page d'Accueil" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-house mr-1.5"></i> Accueil
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Inscription / Admissions" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-user-plus mr-1.5"></i> Inscription
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Actualités & Blog" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-newspaper mr-1.5"></i> Actualités & Blog
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="E-commerce / Boutique" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-cart-shopping mr-1.5"></i> Boutique
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Paiement Mobile Money & Carte" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-credit-card mr-1.5"></i> Paiement en ligne
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Espace Client / Membre" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-users mr-1.5"></i> Espace Client
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Application Mobile" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-mobile-screen mr-1.5"></i> App Mobile
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Tableau de Bord Admin" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-gauge-high mr-1.5"></i> Dashboard Admin
+                        </button>
+                        <button type="button" onclick="toggleService(this)" data-service="Contact & Support" class="service-chip px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-white/10 text-xs font-bold text-gray-300 hover:border-[var(--gold)]/50 transition-all">
+                            <i class="fa-solid fa-envelope mr-1.5"></i> Contact & Support
+                        </button>
+                    </div>
+
+                    <!-- Ajout personnalisé de pages/services -->
+                    <div>
+                        <label for="customServices" class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
+                            Autres pages ou services personnalisés
+                        </label>
+                        <input type="text" id="customServices" placeholder="Ex: Réservation en ligne, Bibliothèque numérique, API..." oninput="updateSummary()" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--gold)] transition-colors">
+                    </div>
+                </div>
+
+                <!-- 3. Budget & Délai -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 pb-3 border-b border-white/10">
+                        <div class="w-8 h-8 rounded-lg bg-[var(--gold)]/15 text-[var(--gold)] flex items-center justify-center font-black text-xs border border-[var(--gold)]/30">3</div>
+                        <h2 class="text-sm font-black uppercase tracking-widest text-white">Budget & Échéance</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="projectBudget" class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
+                                Votre budget estimé <span class="text-[var(--gold)]">*</span>
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="number" id="projectBudget" required min="50" step="10" placeholder="Ex: 1500" oninput="updateSummary()" class="flex-1 bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3.5 text-sm font-bold outline-none focus:border-[var(--gold)] transition-colors">
+                                <select id="budgetCurrency" onchange="updateSummary()" class="bg-[var(--bg-card)] border border-white/10 text-[var(--gold)] font-black text-xs rounded-xl px-3 outline-none focus:border-[var(--gold)] cursor-pointer">
+                                    <option value="USD">USD ($)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                    <option value="TZS">TZS</option>
+                                    <option value="CDF">CDF</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="projectDeadline" class="block text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
+                                Quand voulez-vous qu'il soit prêt ? <span class="text-[var(--gold)]">*</span>
+                            </label>
+                            <input type="date" id="projectDeadline" required oninput="updateSummary()" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3.5 text-sm outline-none focus:border-[var(--gold)] transition-colors">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Autres instructions -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 pb-3 border-b border-white/10">
+                        <div class="w-8 h-8 rounded-lg bg-[var(--gold)]/15 text-[var(--gold)] flex items-center justify-center font-black text-xs border border-[var(--gold)]/30">4</div>
+                        <h2 class="text-sm font-black uppercase tracking-widest text-white">Autres Instructions & Détails</h2>
+                    </div>
+
+                    <textarea id="projectInstructions" rows="4" placeholder="Décrivez vos objectifs, couleurs préférées, exemples de sites que vous aimez, ou toute autre instruction importante..." oninput="updateSummary()" class="w-full bg-[var(--bg-card)] border border-white/10 text-white rounded-xl px-4 py-3.5 text-sm outline-none focus:border-[var(--gold)] transition-colors resize-y"></textarea>
+                </div>
+
+                <!-- Boutons d'envoi principaux -->
+                <div class="pt-4 border-t border-white/10 space-y-3">
+                    <button type="submit" class="btn-cta-auth w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 text-black font-black uppercase text-xs sm:text-sm tracking-widest py-4 rounded-2xl shadow-[0_0_25px_rgba(34,197,94,0.35)] hover:shadow-[0_0_35px_rgba(34,197,94,0.55)] active:scale-[0.99] transition-all flex items-center justify-center gap-3">
+                        <i class="fa-brands fa-whatsapp text-xl"></i>
+                        Envoyer mon projet sur WhatsApp
+                    </button>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="submitViaGmail()" class="w-full bg-red-500/15 hover:bg-red-500 border border-red-500/40 text-red-400 hover:text-white font-black uppercase text-[11px] tracking-widest py-3.5 rounded-xl transition-all flex items-center justify-center gap-2.5">
+                            <i class="fa-solid fa-envelope text-base"></i>
+                            Soumettre par Gmail
+                        </button>
+
+                        <a href="tel:+255793455303" class="w-full bg-[var(--gold)]/15 hover:bg-[var(--gold)] border border-[var(--gold)]/40 text-[var(--gold)] hover:text-black font-black uppercase text-[11px] tracking-widest py-3.5 rounded-xl transition-all flex items-center justify-center gap-2.5">
+                            <i class="fa-solid fa-phone-volume text-base"></i>
+                            Appel direct : +255 793 455 303
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Colonne Récapitulatif en temps réel (1/3) -->
+            <aside class="bg-[var(--bg-panel)] border border-white/10 rounded-3xl p-6 space-y-6 lg:sticky lg:top-28 animate-fade-in">
+                <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-[var(--gold)]"></i> Récapitulatif
+                    </h3>
+                    <span class="px-2 py-0.5 rounded bg-green-500/15 text-green-400 text-[9px] font-black uppercase tracking-widest">En direct</span>
+                </div>
+
+                <div class="space-y-4 text-xs">
+                    <div class="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-white/5">
+                        <p class="text-[9px] text-gray-500 uppercase font-bold tracking-widest mb-1">Nom du projet</p>
+                        <p id="sumName" class="text-sm font-black text-white truncate">Non renseigné</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-white/5">
+                            <p class="text-[9px] text-gray-500 uppercase font-bold tracking-widest mb-1">Budget</p>
+                            <p id="sumBudget" class="text-sm font-black text-[var(--gold)]">—</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-white/5">
+                            <p class="text-[9px] text-gray-500 uppercase font-bold tracking-widest mb-1">Livraison</p>
+                            <p id="sumDeadline" class="text-xs font-bold text-white">—</p>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-white/5">
+                        <p class="text-[9px] text-gray-500 uppercase font-bold tracking-widest mb-2">Pages / Services</p>
+                        <p id="sumServices" class="text-xs text-gray-300 leading-relaxed">Aucune sélection pour l'instant.</p>
+                    </div>
+                </div>
+
+                <!-- Contact Direct Rapide -->
+                <div class="p-4 rounded-2xl bg-[var(--gold)]/8 border border-[var(--gold)]/20 space-y-2">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-[var(--gold)]">Contact Direct Baniki Labs</p>
+                    <p class="text-xs text-gray-300 flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-green-400 w-4"></i> +255 793 455 303
+                    </p>
+                    <p class="text-xs text-gray-300 flex items-center gap-2 truncate">
+                        <i class="fa-solid fa-envelope text-red-400 w-4"></i> banikilabs@gmail.com
+                    </p>
+                </div>
+
+                <button type="button" onclick="copySummary()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-copy"></i> Copier le récapitulatif
+                </button>
+            </aside>
+        </div>
+
+        <!-- Section Moyens de Paiement (en bas de la page) -->
+        <section id="paiement" class="bg-[var(--bg-panel)] border border-[var(--gold)]/25 rounded-3xl p-6 sm:p-8 space-y-6 animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-[0.25em] text-[var(--gold)]">Règlements & Acomptes</span>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-white mt-1 flex items-center gap-2.5">
+                        <i class="fa-solid fa-wallet text-[var(--gold)]"></i> Moyens de Paiement
+                    </h2>
+                </div>
+                <p class="text-xs text-gray-400 max-w-sm">
+                    Cliquez sur <strong class="text-white">Copier</strong> pour récupérer rapidement les coordonnées de paiement et envoyez la preuve sur WhatsApp.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                <!-- M-Pesa RDC -->
+                <div class="bg-[var(--bg-card)] border border-white/10 hover:border-green-500/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-10 h-10 rounded-xl bg-green-500/15 text-green-400 flex items-center justify-center border border-green-500/25">
+                                <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-green-500/10 text-green-400 text-[9px] font-black uppercase">RDC</span>
+                        </div>
+                        <h3 class="text-sm font-black text-white uppercase">M-Pesa</h3>
+                        <p class="text-sm font-mono font-bold text-[var(--gold)] mt-1">+243 822 409 702</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Jimmy Baniki</p>
+                    </div>
+                    <button type="button" onclick="copyText('+243 822 409 702', 'Numéro M-Pesa RDC copié !')" class="w-full py-2 rounded-xl bg-white/5 hover:bg-green-500 hover:text-black text-[10px] font-black uppercase tracking-widest text-gray-300 transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Copier
+                    </button>
+                </div>
+
+                <!-- M-Pesa TZ -->
+                <div class="bg-[var(--bg-card)] border border-white/10 hover:border-emerald-500/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/25">
+                                <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[9px] font-black uppercase">TZ</span>
+                        </div>
+                        <h3 class="text-sm font-black text-white uppercase">M-Pesa (TZ)</h3>
+                        <p class="text-sm font-mono font-bold text-[var(--gold)] mt-1">+255 793 455 303</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Baniki Labs</p>
+                    </div>
+                    <button type="button" onclick="copyText('+255 793 455 303', 'Numéro M-Pesa TZ copié !')" class="w-full py-2 rounded-xl bg-white/5 hover:bg-emerald-500 hover:text-black text-[10px] font-black uppercase tracking-widest text-gray-300 transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Copier
+                    </button>
+                </div>
+
+                <!-- PayPal -->
+                <div class="bg-[var(--bg-card)] border border-white/10 hover:border-blue-500/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center border border-blue-500/25">
+                                <i class="fa-brands fa-paypal text-lg"></i>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[9px] font-black uppercase">Global</span>
+                        </div>
+                        <h3 class="text-sm font-black text-white uppercase">PayPal</h3>
+                        <p class="text-xs sm:text-sm font-mono font-bold text-[var(--gold)] mt-1 break-all">banikilabs@gmail.com</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Paiement international</p>
+                    </div>
+                    <button type="button" onclick="copyText('banikilabs@gmail.com', 'Adresse PayPal copiée !')" class="w-full py-2 rounded-xl bg-white/5 hover:bg-blue-500 hover:text-white text-[10px] font-black uppercase tracking-widest text-gray-300 transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Copier
+                    </button>
+                </div>
+
+                <!-- Equity BCDC -->
+                <div class="bg-[var(--bg-card)] border border-white/10 hover:border-amber-500/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/25">
+                                <i class="fa-solid fa-building-columns text-lg"></i>
+                            </span>
+                            <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[9px] font-black uppercase">Banque</span>
+                        </div>
+                        <h3 class="text-sm font-black text-white uppercase">Equity BCDC</h3>
+                        <p class="text-xs sm:text-sm font-mono font-bold text-[var(--gold)] mt-1 break-all">266200286723221</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Jimmy Baniki</p>
+                    </div>
+                    <button type="button" onclick="copyText('266200286723221', 'Numéro de compte Equity BCDC copié !')" class="w-full py-2 rounded-xl bg-white/5 hover:bg-amber-500 hover:text-black text-[10px] font-black uppercase tracking-widest text-gray-300 transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Copier
+                    </button>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="border-t border-white/10 py-6 text-center text-xs text-gray-500">
+        <p>&copy; 2026 <span class="text-white font-bold">BANIKI <span class="text-[var(--gold)]">LABS</span></span> — Tous droits réservés.</p>
+    </footer>
+
+    <!-- Conteneur Notifications Toast -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-[200] space-y-3 pointer-events-none"></div>
+
+    <script>
+        const WHATSAPP_NUMBER = '255793455303';
+        const GMAIL_ADDRESS = 'banikilabs@gmail.com';
+        const selectedServices = new Set();
+
+        // Sélectionner / désélectionner un service
+        function toggleService(btn) {
+            const service = btn.getAttribute('data-service');
+            if (selectedServices.has(service)) {
+                selectedServices.delete(service);
+                btn.classList.remove('selected');
+            } else {
+                selectedServices.add(service);
+                btn.classList.add('selected');
+            }
+            updateSummary();
+        }
+
+        // Récupérer toutes les données du formulaire
+        function getFormData() {
+            const projectName = document.getElementById('projectName').value.trim();
+            const clientName = document.getElementById('clientName').value.trim();
+            const clientPhone = document.getElementById('clientPhone').value.trim();
+            const budget = document.getElementById('projectBudget').value.trim();
+            const currency = document.getElementById('budgetCurrency').value;
+            const deadline = document.getElementById('projectDeadline').value;
+            const customServices = document.getElementById('customServices').value.trim();
+            const instructions = document.getElementById('projectInstructions').value.trim();
+
+            const servicesList = Array.from(selectedServices);
+            if (customServices) servicesList.push(customServices);
+
+            return {
+                projectName,
+                clientName,
+                clientPhone,
+                budget,
+                currency,
+                deadline,
+                servicesText: servicesList.length > 0 ? servicesList.join(', ') : 'Non précisé',
+                instructions
+            };
+        }
+
+        // Construire le message formaté pour WhatsApp / Email / Copie
+        function buildMessage(data) {
+            const lines = [
+                `Bonjour Baniki Labs,`,
+                ``,
+                `Je souhaite soumettre un nouveau projet :`,
+                `• Nom du projet : ${data.projectName || 'Non renseigné'}`,
+                data.clientName ? `• Client / Organisation : ${data.clientName}` : null,
+                data.clientPhone ? `• Téléphone / WhatsApp : ${data.clientPhone}` : null,
+                `• Budget estimé : ${data.budget ? `${data.budget} ${data.currency}` : 'Non précisé'}`,
+                `• Date souhaitée de livraison : ${data.deadline || 'Non précisée'}`,
+                `• Pages / Services souhaités : ${data.servicesText}`,
+                data.instructions ? `• Autres instructions : ${data.instructions}` : null,
+                ``,
+                `Merci de me recontacter pour la suite.`
+            ].filter(line => line !== null);
+
+            return lines.join('\n');
+        }
+
+        // Mettre à jour le panneau Récapitulatif en direct
+        function updateSummary() {
+            const data = getFormData();
+            document.getElementById('sumName').textContent = data.projectName || 'Non renseigné';
+            document.getElementById('sumBudget').textContent = data.budget ? `${data.budget} ${data.currency}` : '—';
+            document.getElementById('sumDeadline').textContent = data.deadline || '—';
+            document.getElementById('sumServices').textContent = data.servicesText;
+        }
+
+        // Envoi vers WhatsApp
+        function submitViaWhatsApp(e) {
+            e.preventDefault();
+            const data = getFormData();
+            if (!data.projectName || !data.budget || !data.deadline) {
+                showToast('Veuillez remplir le nom du projet, le budget et la date.', 'error');
+                return;
+            }
+            const message = buildMessage(data);
+            const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+            showToast('Redirection vers WhatsApp...', 'success');
+        }
+
+        // Envoi vers Gmail / Client Email
+        function submitViaGmail() {
+            const data = getFormData();
+            if (!data.projectName) {
+                showToast('Veuillez au moins indiquer le nom de votre projet.', 'error');
+                document.getElementById('projectName').focus();
+                return;
+            }
+            const subject = `Nouveau projet : ${data.projectName} — Baniki Labs`;
+            const body = buildMessage(data);
+            const mailtoUrl = `mailto:${GMAIL_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailtoUrl;
+            showToast('Ouverture de votre messagerie email...', 'info');
+        }
+
+        // Copier le récapitulatif complet
+        function copySummary() {
+            const text = buildMessage(getFormData());
+            copyText(text, 'Récapitulatif copié !');
+        }
+
+        // Fonction de copie compatible iFrame
+        function copyText(text, successMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Copié !', 'success');
+            } catch (err) {
+                showToast('Impossible de copier automatiquement.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // Notifications Toast
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'success'
+                ? 'bg-green-500 text-black'
+                : type === 'error'
+                ? 'bg-red-500 text-white'
+                : 'bg-[var(--gold)] text-black';
+
+            toast.className = `pointer-events-auto px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-xs uppercase tracking-wider flex items-center gap-3 animate-fade-in ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'} text-base"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.4s ease';
+                setTimeout(() => toast.remove(), 400);
+            }, 3200);
+        }
+
+        // Gestion des thèmes (identique au modèle)
+        const themeOrder = ['dark', 'gray', 'eye-comfort', 'light'];
+        const themeLabels = { dark: 'Noir', gray: 'Gris', 'eye-comfort': 'Œil-Confort', light: 'Clair' };
+        let currentThemeIndex = 0;
+
+        function cycleBrightnessTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themeOrder.length;
+            const nextTheme = themeOrder[currentThemeIndex];
+            document.body.classList.remove('light-mode', 'gray-mode', 'eye-comfort-mode');
+
+            const icon = document.getElementById('eyeComfortIcon');
+            const label = document.getElementById('eyeComfortLabel');
+
+            if (nextTheme === 'light') {
+                document.body.classList.add('light-mode');
+                icon.className = 'fa-solid fa-sun text-yellow-500';
+            } else if (nextTheme === 'gray') {
+                document.body.classList.add('gray-mode');
+                icon.className = 'fa-solid fa-circle-half-stroke text-gray-200';
+            } else if (nextTheme === 'eye-comfort') {
+                document.body.classList.add('eye-comfort-mode');
+                icon.className = 'fa-solid fa-eye text-amber-700';
+            } else {
+                icon.className = 'fa-solid fa-moon text-[var(--gold)]';
+            }
+
+            label.textContent = themeLabels[nextTheme];
+            showToast(`Thème : ${themeLabels[nextTheme]}`, 'info');
+        }
+    </script>
+</body>
+</html>
