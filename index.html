@@ -278,8 +278,8 @@
             <!-- Structure d'accès rapide avec le Logo Soleil au centre -->
             <div class="flex flex-row items-center justify-between gap-1 sm:gap-6 lg:gap-12 mb-8 sm:mb-12 animate-fadeIn w-full max-w-7xl mx-auto px-1 sm:px-2">
                 
-                <!-- Liste des services (Gauche) -->
-                <div id="quick-links-left" class="flex flex-col gap-1.5 sm:gap-3 w-[28%] lg:w-48 max-h-[300px] lg:max-h-[400px] overflow-y-auto no-scrollbar py-2">
+                <!-- Liste des services (Gauche) - Tous visibles sans défilement -->
+                <div id="quick-links-left" class="flex flex-col gap-1.5 sm:gap-3 w-[28%] lg:w-48 py-2">
                     <!-- Généré dynamiquement -->
                 </div>
 
@@ -300,8 +300,8 @@
                     </div>
                 </div>
 
-                <!-- Liste des services (Droite) -->
-                <div id="quick-links-right" class="flex flex-col gap-1.5 sm:gap-3 w-[28%] lg:w-48 max-h-[300px] lg:max-h-[400px] overflow-y-auto no-scrollbar py-2">
+                <!-- Liste des services (Droite) - Tous visibles sans défilement -->
+                <div id="quick-links-right" class="flex flex-col gap-1.5 sm:gap-3 w-[28%] lg:w-48 py-2">
                     <!-- Généré dynamiquement -->
                 </div>
             </div>
@@ -848,7 +848,7 @@
                 biz: { fr: "BUSINESS & IMMOBILIER", en: "BUSINESS & REAL ESTATE", sw: "BIASHARA & MAJENGO" }
             },
             list: [
-                { cat: "tech", icon: "fa-solid fa-code", name: { fr: "Création Site Web", en: "Website Creation", sw: "Kutengeneza Tovuti" }, desc: { fr: "Sites vitrines et e-commerce sur mesure optimisés SEO.", en: "Custom showcase and e-commerce websites.", sw: "Tovuti za kuonyesha na biashara ya mtandaoni." }, features: { fr: ["Design Mobile First", "Optimisation SEO"], en: ["Mobile First", "SEO"], sw: ["Muundo wa Simu", "Uboreshaji wa SEO"] }, img: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800", link: "" },
+                { cat: "tech", icon: "fa-solid fa-code", name: { fr: "Création Site Web", en: "Website Creation", sw: "Kutengeneza Tovuti" }, desc: { fr: "Sites vitrines et e-commerce sur mesure optimisés SEO.", en: "Custom showcase and e-commerce websites.", sw: "Tovuti za kuonyesha na biashara ya mtandaoni." }, features: { fr: ["Design Mobile First", "Optimisation SEO"], en: ["Mobile First", "SEO"], sw: ["Muundo wa Simu", "Uboreshaji wa SEO"] }, img: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800", link: "espace_client.html" },
                 { cat: "tech", icon: "fa-solid fa-cart-shopping", name: { fr: "E-commerce Mlimani", en: "Mlimani E-commerce", sw: "E-commerce Mlimani" }, desc: { fr: "Plateforme de vente en ligne complète et sécurisée.", en: "Complete and secure online sales platform.", sw: "Jukwaa kamili na salama la mauzo mtandaoni." }, features: { fr: ["Paiements Sécurisés", "Gestion des stocks"], en: ["Secure Payments", "Stock Management"], sw: ["Malipo Salama", "Usimamizi wa Hifadhi"] }, img: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&q=80&w=800", link: "mlimanicity.html" },
                 { cat: "biz", icon: "fa-solid fa-ship", name: { fr: "Import / Export", en: "Import / Export", sw: "Uingizaji / Uuzaji nje" }, desc: { fr: "Services de logistique internationale et transport de marchandises.", en: "International logistics and freight transport services.", sw: "Huduma za kimataifa za usafirishaji na mizigo." }, features: { fr: ["Dédouanement", "Suivi Logistique"], en: ["Customs Clearance", "Logistics Tracking"], sw: ["Kibali cha Forodha", "Ufuatiliaji wa Usafirishaji"] }, img: "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&q=80&w=800", link: "transport.html" },
                 { cat: "tech", icon: "fa-solid fa-desktop", name: { fr: "Centre Informatique", en: "Computer Center", sw: "Kituo cha Kompyuta" }, desc: { fr: "Internet haut débit, impression et maintenance technique.", en: "High-speed internet, printing and maintenance.", sw: "Mtandao wa kasi, uchapishaji na matengenezo." }, features: { fr: ["Fibre Optique", "Maintenance Pro"], en: ["Fiber Optic", "Pro Maintenance"], sw: ["Fiber Optic", "Matengenezo ya Pro"] }, img: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&q=80&w=800", link: "" },
@@ -905,9 +905,13 @@
 
             servicesData.list.forEach((s, index) => {
                 const title = s.name[currentLang] || s.name.fr;
+                // Redirection directe vers espace_client.html pour le bouton Création Site Web
+                const clickAction = s.link === 'espace_client.html'
+                    ? `playClick(); window.location.href='espace_client.html'`
+                    : `jumpToService(${index})`;
                 
                 const btnHTML = `
-                    <button onclick="jumpToService(${index})" class="quick-btn w-full flex items-center justify-start gap-1.5 lg:gap-3 px-1.5 lg:px-4 py-1.5 lg:py-2.5 rounded-lg lg:rounded-xl text-left">
+                    <button onclick="${clickAction}" class="quick-btn w-full flex items-center justify-start gap-1.5 lg:gap-3 px-1.5 lg:px-4 py-1.5 lg:py-2.5 rounded-lg lg:rounded-xl text-left">
                         <i class="${s.icon} text-[var(--gold)] text-[9px] lg:text-sm shrink-0"></i>
                         <span class="text-[7.5px] sm:text-[9px] lg:text-xs font-bold text-gray-200 truncate leading-tight">${title}</span>
                     </button>
@@ -979,6 +983,9 @@
             const message = encodeURIComponent(`Bonjour BANIKI LABS, je souhaite obtenir des informations concernant votre service : ${s.name[currentLang] || s.name.fr}`);
             
             const finalLink = (s.link && s.link.trim() !== "") ? s.link : `https://wa.me/243978415814?text=${message}`;
+            const isInternalPage = finalLink === 'espace_client.html';
+            const targetAttr = isInternalPage ? '' : 'target="_blank"';
+            const openAction = isInternalPage ? `window.location.href='${finalLink}'` : `window.open('${finalLink}', '_blank')`;
 
             const name = s.name[currentLang] || s.name.fr;
             const desc = s.desc[currentLang] || s.desc.fr;
@@ -1002,14 +1009,14 @@
                     </div>
                     <div class="flex flex-col lg:flex-row gap-8 lg:gap-20 items-center">
                         <div class="w-full lg:w-5/12">
-                            <div class="service-image-container aspect-[4/3] shadow-2xl cursor-pointer" onclick="window.open('${finalLink}', '_blank')">
+                            <div class="service-image-container aspect-[4/3] shadow-2xl cursor-pointer" onclick="${openAction}">
                                 <img src="${s.img}" class="w-full h-full object-cover" alt="${name}" draggable="false">
                             </div>
                         </div>
                         <div class="w-full lg:w-7/12 space-y-6">
                             <div class="space-y-3">
                                 <span class="text-[var(--gold)] text-[10px] font-black uppercase tracking-[0.4em] block"><i class="${s.icon} mr-2"></i>${category}</span>
-                                <h3 class="text-3xl md:text-5xl font-black tracking-tighter leading-tight cursor-pointer hover:text-[var(--gold)] transition-colors" onclick="window.open('${finalLink}', '_blank')">${name}</h3>
+                                <h3 class="text-3xl md:text-5xl font-black tracking-tighter leading-tight cursor-pointer hover:text-[var(--gold)] transition-colors" onclick="${openAction}">${name}</h3>
                                 <p class="text-gray-400 text-base md:text-lg font-medium leading-relaxed max-w-2xl">${desc}</p>
                             </div>
                             <ul class="space-y-2">
@@ -1021,7 +1028,7 @@
                                 `).join('')}
                             </ul>
                             <div class="pt-6">
-                                <a href="${finalLink}" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-4 bg-[var(--gold)] text-black px-8 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-transform">
+                                <a href="${finalLink}" ${targetAttr} class="w-full sm:w-auto inline-flex items-center justify-center gap-4 bg-[var(--gold)] text-black px-8 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-transform">
                                     Démarrer le projet
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                                 </a>
